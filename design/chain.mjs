@@ -1,0 +1,15 @@
+import { createRequire } from "node:module";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { existsSync, statSync } from "node:fs";
+import { extname, join } from "node:path";
+const require = createRequire("C:/Users/dubicventures/my-world/ajo/package.json");
+const { chromium } = require("@playwright/test");
+const root = new URL("./dist/", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1");
+const server = createServer(async (req, res) => { let p = join(root, decodeURIComponent(new URL(req.url, "http://x").pathname)); if (!existsSync(p) || statSync(p).isDirectory()) p = join(root, "index.html"); res.writeHead(200, { "content-type": { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" }[extname(p)] || "application/octet-stream" }).end(await readFile(p)); }).listen(5193, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+const b = await chromium.launch({ channel: "chrome" });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+await p.goto("http://127.0.0.1:5193/#journey"); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
+console.log(await p.evaluate(() => { const m = [...document.querySelectorAll("span.mono")].find((e) => e.textContent.startsWith("POST /v2/checkout/pay")); const out = []; let a = m; while (a && a !== document.body) { const s = getComputedStyle(a); out.push(`${a.tagName}.${String(a.className).slice(0, 36)} w=${Math.round(a.getBoundingClientRect().width)} ws=${s.whiteSpace} disp=${s.display}`); a = a.parentElement; } return out.join("\n"); }));
+await b.close(); server.close();

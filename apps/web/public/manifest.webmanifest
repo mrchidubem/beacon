@@ -1,0 +1,17 @@
+{
+  "name": "Beacon Reliability",
+  "short_name": "Beacon",
+  "description": "Multi-region uptime, API journeys, TCP & DNS probes, inbound alert webhooks, on-call escalation, and SHA-256 verifiable status pages.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f2ed",
+  "theme_color": "#1d3f94",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

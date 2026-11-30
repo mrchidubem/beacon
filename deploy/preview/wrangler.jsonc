@@ -1,0 +1,9 @@
+{
+  // A preview of Beacon's web app on the personal account; the API stays on Beacon's own account.
+  "name": "beacon-preview",
+  "account_id": "55944c4c30368e3f8622f9aead13c421",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": { "directory": "../../apps/web/dist", "not_found_handling": "single-page-application", "run_worker_first": ["/v1/*", "/status/*", "/health", "/hb/*", "/book-data/*"] }
+}

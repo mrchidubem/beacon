@@ -1,0 +1,28 @@
+{
+  // Beacon's core on Cloudflare, on the personal account. The regional checkers (apps/probe) report here.
+  // Before the first deploy: create the Hyperdrive config for the database and paste its id below,
+  // run `DATABASE_URL=... npx tsx scripts/migrate.ts`, and set the secrets SECRET, PROBE_TOKEN, RESEND_API_KEY.
+  "name": "beacon-core",
+  "account_id": "8bf271792374c8a44ce9a669a50eeb48",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // the native argon2 package swapped for one that hashes in the Hasher Durable Object (same format; see argon2-do.ts)
+  "alias": { "@node-rs/argon2": "./src/argon2-do.ts" },
+  "durable_objects": { "bindings": [{ "name": "HASHER", "class_name": "Hasher" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hasher"] }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "5331324183ae49ecb3775066974828e4", "localConnectionString": "postgres://beacon:beacon@localhost:54330/beacon" }],
+  "triggers": { "crons": ["* * * * *"] },
+  // where Beacon's pages are, for the Acknowledge and evidence links in every alert
+  // email goes through Resend on kyrier.com, sharing Ajo's key and its free quota for now (RESEND_API_KEY is a secret)
+  "vars": { "APP_URL": "https://beacon-core.josephbeacon.workers.dev", "MAIL_FROM": "Beacon alerts <alerts@kyrier.com>" },
+  // the web app (apps/web), served from the same address as the API so the session cookie just works;
+  // the API's own paths always reach the worker, every other address gets the app
+  "build": { "command": "npm run build -w @beacon/web", "cwd": "../.." },
+  "assets": { "directory": "../web/dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/v1/*", "/status/*", "/health", "/hb/*", "/book-data/*"] },
+  "observability": { "enabled": true },
+  // stack traces point to Beacon's own files and lines, not the bundle (World 16, 16.17)
+  "upload_source_maps": true,
+  // the running version, shown on /health (World 22, 22.7)
+  "version_metadata": { "binding": "CF_VERSION_METADATA" }
+}

@@ -1,0 +1,31 @@
+// World 6, the File World, in real projects. On Cloudflare none of the three has a disk; files appear only in tools.
+const B = (file, find, lines, says) => ({ project: "beacon", file: `apps/${file}`, find, lines, says });
+const A = (file, find, lines, says) => ({ project: "ajo", file, find, lines, says });
+const say = (project, says) => ({ project, says });
+
+export default {
+  part: "w6",
+  intro: [say("anywhere", "Files matter where there is a disk: a server, a container, a laptop. On Cloudflare Workers there is none, so Beacon, Ajo and Kyrier keep everything that lasts in their databases. Files still appear in three places here: migrations read from disk, the World Book built into files, and Beacon's Node door reading them. Uploads would need storage like Cloudflare R2 (6.2).")],
+  checks: {
+    "6.1": [B("api/src/server.ts", 'const bookDir = fileURLToPath(new URL("../../web/public/book-data/", import.meta.url));', 1, "On Node, the disk is the laptop's or server's own. On Workers there's no disk: the World Book's files are uploaded with the web app's and read through the `ASSETS` binding instead."), B("api/src/worker.ts", "const r = await env.ASSETS.fetch(new Request(`https://assets.local/book-data/${name}`));", 1, "The same file, the Workers way.")],
+    "6.2": [say("beacon", "Not yet in these projects: none stores uploaded files. Expect Cloudflare R2 (an `r2_buckets` binding in `wrangler.jsonc`) the day Beacon stores screenshots for browser journeys or Ajo stores dispute photos.")],
+    "6.3": [B("api/scripts/book.mjs", "mkdirSync(OUT, { recursive: true });", 1, "The World Book's builder makes its output folder before writing into it; `recursive` makes every missing parent and doesn't fail if it exists.")],
+    "6.4": [B("api/src/server.ts", "const bookFile = async (name: string) => (existsSync(join(bookDir, name)) ? readFileSync(join(bookDir, name), \"utf8\") : null);", 1, "**A small check-then-use gap:** “does it exist?” then “read it” are two steps; a file removed between them throws. It's harmless here (a rebuild while serving), but the safe form is to read and catch `ENOENT` (6.17). Expect that change in `apps/api/src/server.ts`.")],
+    "6.5": [B("api/src/server.ts", 'const bookDir = fileURLToPath(new URL("../../web/public/book-data/", import.meta.url));', 1, "Paths are built, not glued: `new URL(…, import.meta.url)` and `join(...)` use the right separator on Windows and Linux and start from the module's own folder (World 5, 5.6).")],
+    "6.6": [{ project: "beacon", file: "apps/api/src/app.ts", find: "if (!admin || !/^[a-z0-9-]{1,20}\\.json$/.test(name)) throw new AppError(\"NOT_FOUND\");", lines: 1, says: "Path traversal: a name like `../../.env` must never reach the disk. The World Book's route accepts only short lowercase names ending in `.json`; anything else is 404. A test sends `..%2F..%2Fpackage.json` and proves it." }],
+    "6.7": [B("api/scripts/book.mjs", 'const HOME = process.env.USERPROFILE ?? process.env.HOME;', 1, "Machines differ: Windows calls the home folder `USERPROFILE`, Linux and macOS `HOME`; Windows paths use `\\` and ignore case. The builder works on both by asking for both and joining with `join`.")],
+    "6.8": [say("anywhere", "Two processes writing the same file at once interleave their bytes. None of these projects writes shared files while serving; their shared state is in PostgreSQL, which handles two writers (World 7, 7.10).")],
+    "6.9": [B("api/scripts/book.mjs", "rmSync(OUT, { recursive: true, force: true });", 2, "**Not yet safe:** the builder deletes the old book files, then writes the new ones; a server reading in between would find nothing. Safer: write into a new folder, then rename it over the old one in one step. Expect that in `apps/api/scripts/book.mjs`.")],
+    "6.10": [say("anywhere", "Append (`appendFile`, flag `a`) adds to the end without reading the file: right for logs, wrong for JSON (which must stay one whole document).")],
+    "6.11": [B("api/src/kernel.ts", 'const sql = readFileSync(join(dir, file), "utf8");', 1, "`\"utf8\"` reads text; without it, `readFileSync` returns bytes (a Buffer). Migrations are text.")],
+    "6.12": [B("api/src/server.ts", "readFileSync(join(bookDir, name), \"utf8\")", 1, "The World Book's files are JSON, sent as they are; the browser parses them. A JSON file written half-way (6.9) would fail to parse, which is why the write should be atomic.")],
+    "6.13": [A(".gitattributes", "* text=auto eol=lf", 1, "Line endings: files written on Windows end lines with CRLF. Ajo stores LF in git; Beacon's book builder turns CRLF into LF before matching code lines (`.replace(/\\r\\n/g, \"\\n\")`), or snippets from Windows-edited files wouldn't match.")],
+    "6.14": [say("beacon", "Not in these projects: no uploads. Expect a size limit, a type check by content (not by name) and storage outside the web root (R2) the day they come (World 19, 19.9).")],
+    "6.15": [say("beacon", "Secret files: `.env` and `.env.*` are ignored by git and never printed (World 22, 22.14). The World Book's own data is private too: it lives in `apps/web/public/book-data/`, ignored by git, and is served only after Beacon checks you're a platform admin, never straight from the disk or the CDN.")],
+    "6.16": [B("api/wrangler.jsonc", '"run_worker_first":', 1, "Never serve what people upload as code. Beacon's static files are only its own build; the book's files go through the Worker's gate (`/book-data/*`) rather than being served directly.")],
+    "6.17": [say("anywhere", "`ENOENT`: no such file. `EACCES`: not allowed. `EISDIR`: it's a folder. `EEXIST`: already there. Read `err.code`, not the message.")],
+    "6.18": [say("anywhere", "`writeFileSync(path, data, { flag: \"wx\" })` creates the file only if it doesn't exist, in one step: two processes can't both “create” it.")],
+    "6.19": [say("anywhere", "`readFileSync` and `writeFileSync` open and close for you. A handle you open yourself (`fs.open`) must be closed in `finally`, or the process runs out of handles (`EMFILE`).")],
+    "6.20": [say("beacon", "Logs fill disks: Beacon and Kyrier on Workers write logs to Cloudflare, not to a disk. In Ajo's and Kyrier's containers, logs go to standard output for the platform to collect and rotate; a container writing log files to its own disk would fill it.")],
+  },
+};

@@ -1,0 +1,111 @@
+// A universal map: the screens almost every product has, what each must get right, and where each lives in Beacon,
+// Ajo and Kyrier, with what other well-known products call it.
+const B = (file, find, lines, says) => ({ project: "beacon", file: `apps/${file}`, find, lines, says });
+const A = (file, find, lines, says) => ({ project: "ajo", file: `apps/api/src/${file}`, find, lines, says });
+const K = (file, find, lines, says) => ({ project: "kyrier", file: `kyrier-auth-service/src/${file}`, find, lines, says });
+const elsewhere = (...pairs) => pairs.map(([platform, says]) => ({ platform, says }));
+
+export default {
+  id: "screens",
+  kind: "map",
+  title: "The screens every product has",
+  who: "Open almost any app (a bank, a shop, a project tool, a monitoring tool) and you'll find the same dozen screens. Each one passes through the same worlds of the book. Here they are in the order a new person meets them, with where each lives in three real products and what others call it.",
+  steps: [
+    {
+      does: "**Sign up and sign in.**", screen: "/settings/account",
+      anywhere: "Prove who someone is, once, then remember them with a session. The password is never stored, only a slow hash of it (7.19); the session is a cookie the page's own scripts can't read (10.15); wrong passwords get the same answer whether the account exists or not.",
+      says: "Beacon: email and password, argon2id hashing (in a Durable Object because of the free plan's CPU limit), a 14-day HttpOnly cookie.",
+      worlds: [7, 10, 13], checks: ["7.19", "10.15", "13.14", "13.19"],
+      code: [B("api/src/app.ts", "const passwordHash = await argonHash(b.password, ARGON);", 1), A("modules/auth/routes.ts", 'path: "/api/v1/auth/code",', 1, "Ajo signs people in with a one-time code by SMS, no password at all."), K("modules/auth/auth.routes.ts", 'authRoutes.post("/signup/initiate", signupCaptchaGuard(), signupInitiateController(signup));', 4, "Kyrier: sign-up in steps (email code, then details), guarded by reCAPTCHA.")],
+      elsewhere: elsewhere(["Google, Microsoft", "“Sign in with…” (OAuth): another company proves who it is; Kyrier supports it too."], ["Banking apps", "Password plus a second factor (an SMS code or an app), the step Ajo starts with."], ["Slack, Notion", "A magic link by email: no password to forget or steal."]),
+    },
+    {
+      does: "**The dashboard**: what needs attention right now.", screen: "",
+      anywhere: "One screen that answers “is anything wrong?” at a glance, from one fast query. It refreshes on its own, and only what's on screen is fetched (8.10).",
+      says: "Beacon's Board: every monitor up or down, the last 24 hours, the live map of checkers.",
+      worlds: [8, 9, 10], checks: ["8.10", "8.2", "10.11"],
+      code: [B("api/src/app.ts", 'app.get("/v1/orgs/:org/monitors", async (c) => {', 1)],
+      elsewhere: elsewhere(["Stripe", "Home: today's payments, balance, failed charges."], ["GitHub", "Your dashboard: activity and what's waiting for your review."], ["Ajo", "The circle home: whose turn it is, what's due, what's paid."]),
+    },
+    {
+      does: "**A list, then one item in detail.**", screen: "/incidents",
+      anywhere: "A list shows many items briefly; a detail page shows one fully, at its own address you can share (`/incidents/7`). The detail page must check the item belongs to the person asking, or anyone could change the number in the address and read someone else's (7.18).",
+      says: "Beacon: Incidents, then one incident with its five answers, its timeline and Replay.",
+      worlds: [7, 11, 13], checks: ["7.18", "11.5", "8.12"],
+      code: [B("api/src/app.ts", 'app.get("/v1/orgs/:org/incidents/:n", async (c) => {', 1)],
+      elsewhere: elsewhere(["Any e-commerce", "Orders → one order. A wrong order number must show “not found”, never another customer's order."], ["Jira, Linear", "Issues → one issue, at a shareable address."]),
+    },
+    {
+      does: "**A form that creates or changes something.**", screen: "/monitors/new",
+      anywhere: "Every field is checked twice: in the page, to help; on the server, because the page can be bypassed (1.15, 13.12). A partial change changes only what was sent (3.5). The page says “saved” only after the server says so (10.11). See the story “You press a button that changes something”.",
+      says: "Beacon: New monitor, with Test it now before saving.",
+      worlds: [1, 3, 10, 13], checks: ["1.15", "3.5", "10.13", "13.12"],
+      code: [B("api/src/app.ts", 'app.post("/v1/orgs/:org/monitors", async (c) => {', 1)],
+      elsewhere: elsewhere(["Shopify", "Add product: title, price, stock; Save stays disabled until it's valid."], ["Any CMS", "New post: a draft is saved on the server, not only in the browser."]),
+    },
+    {
+      does: "**Settings**: how this account or workspace behaves.", screen: "/settings/account",
+      anywhere: "Settings are data like any other: validated, scoped to their owner, and changed one field at a time. Personal preferences (light or dark) can live in the browser (10.12); anything that must follow you to another device belongs on the server.",
+      says: "Beacon: Account (name, password, contacts, appearance) and organisation settings.",
+      worlds: [7, 10], checks: ["10.12", "7.18"],
+      code: [B("web/src/ui.jsx", "localStorage.setItem(THEME_KEY, t);", 1)],
+      elsewhere: elsewhere(["GitHub", "Settings for you, and separate Settings for each organisation, the same split as Beacon."]),
+    },
+    {
+      does: "**Team and roles**: who else is here, and what each may do.", screen: "/settings/team",
+      anywhere: "Invite by email with a link that works once and expires; each person gets a role, and every action checks the role on the server (13.14). The owner can't be demoted by an admin, enforced in the database query itself.",
+      says: "Beacon: owner, admin, responder, viewer.",
+      worlds: [7, 13], checks: ["13.14", "7.18", "7.14"],
+      code: [B("api/src/app.ts", 'app.post("/v1/orgs/:org/members", async (c) => {', 1)],
+      elsewhere: elsewhere(["Google Workspace", "Admin, user; groups."], ["Slack", "Owner, admin, member, guest."], ["Ajo", "A circle's organiser and its members."]),
+    },
+    {
+      does: "**Billing**: the plan, the card, the invoices.",
+      anywhere: "Money is stored as whole numbers of the smallest unit (7.15); the card itself is never stored, only the payment provider's reference; the provider's webhook, verified by its signature, is what says a payment happened (11.20).",
+      says: "Beacon: not built yet (prices are still [price]); the screen shows the design, marked Soon.",
+      worlds: [7, 11, 15], checks: ["7.15", "11.20", "11.28", "15.13"],
+      code: [A("modules/webhooks/service.ts", 'const expected = createHmac("sha512", this.secret).update(raw).digest("hex");', 2, "Ajo's money really moves: Paystack's webhook is verified, stored once, then processed in a job.")],
+      elsewhere: elsewhere(["Stripe", "Customer portal: plan, card, invoices; Stripe holds the card."], ["Paystack, Flutterwave", "The same in Nigeria; webhooks say a payment succeeded."]),
+    },
+    {
+      does: "**Developers: API keys and webhooks.**", screen: "/settings/developers",
+      anywhere: "A key is shown once and stored only as a hash, like a password (7.19); it has scopes (what it may do) and can be revoked. Webhooks you send are signed so the receiver can prove they're yours (11.20).",
+      says: "Beacon: API keys for CI (record a deploy), signed webhooks as an alert channel.",
+      worlds: [7, 11], checks: ["7.19", "11.18", "11.20"],
+      code: [B("api/src/app.ts", "const key = `bk_live_${randomToken(24)}`;", 3)],
+      elsewhere: elsewhere(["Stripe", "Developers → API keys (`sk_live_…`, shown once) and Webhooks (signed with `whsec_…`), the model Beacon follows."], ["GitHub", "Personal access tokens with scopes and an expiry date."]),
+    },
+    {
+      does: "**Notifications**: how the product reaches you when you're not looking.", screen: "/settings/channels",
+      anywhere: "Choose channels (email, chat, SMS, push); each message is sent once (15.6), retried when the provider is busy and stopped when the address is dead (16.14); every email offers a way to stop.",
+      says: "Beacon: alert channels (email, Slack, Discord, Telegram, webhooks), your own contacts, and status page subscribers.",
+      worlds: [15, 16, 11], checks: ["15.6", "15.13", "16.14", "11.25"],
+      code: [B("api/src/alerts.ts", "export async function fanOut(db: Db) {", 1)],
+      elsewhere: elsewhere(["Ajo", "SMS through Termii and email through Resend, both as adapters that can be swapped."], ["Most SaaS", "Settings → Notifications: a grid of events × channels."]),
+    },
+    {
+      does: "**The audit log**: who did what, and when.", screen: "/settings/audit",
+      anywhere: "An append-only record of important actions. Beacon goes further: each entry is chained to the one before by a hash, so a changed or deleted entry is detectable, and anyone can verify the public part in their browser.",
+      says: "Beacon: Audit log, verified in your browser.",
+      worlds: [7, 22], checks: ["7.14", "22.23"],
+      code: [B("api/src/seal.ts", "export function verifyChain(", 1)],
+      elsewhere: elsewhere(["GitHub, Google Workspace", "Audit log: actor, action, time, IP."], ["Git itself", "Every commit points to the one before by its hash: the same idea (World 22)."]),
+    },
+    {
+      does: "**Status and health**: is the product itself working?", screen: "/status-pages",
+      anywhere: "A public page for customers (what's working, what's being fixed) and a machine-readable health address for platforms (`/health`, ready versus live, 21.13). The public page shows what the team publishes, never internals (16.10).",
+      says: "Beacon makes these for other companies, and has its own `/health`.",
+      worlds: [21, 16, 11], checks: ["21.13", "16.10", "11.16"],
+      code: [B("api/src/app.ts", 'app.get("/status/:slug/summary.json", async (c) => {', 1), A("modules/health/routes.ts", "export function healthRoutes(", 1, "Ajo: `/health/live` and `/health/ready`.")],
+      elsewhere: elsewhere(["Atlassian Statuspage, Instatus", "Public status pages, the category Beacon competes in."]),
+    },
+    {
+      does: "**Search, shortcuts and sign out.**",
+      anywhere: "Power users move by keyboard: one shortcut to search everything, `?` to list the rest. Signing out ends the session on the server too, not just in the browser (10.24).",
+      says: "Beacon: Ctrl K, `/`, `g` then a letter; Sign out in the account menu.",
+      worlds: [18, 10], checks: ["18.7", "18.17", "10.24"],
+      code: [B("web/src/ui.jsx", "function CommandBar({ open, onClose }) {", 1), K("modules/auth/auth.routes.ts", 'authRoutes.post("/logout", csrfGuard, requireAuth, logoutController(login));', 1, "Kyrier's sign-out needs the session AND passes a CSRF check.")],
+      elsewhere: elsewhere(["GitHub, Linear, Slack", "Ctrl K (or Cmd K) and `?`: the same keys, so people already know them."]),
+    },
+  ],
+};

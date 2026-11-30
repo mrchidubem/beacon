@@ -1,0 +1,77 @@
+// A user story, A to Z: Kola Foods' checkout breaks at night; Beacon notices, confirms, and wakes the right person.
+const B = (file, find, lines) => ({ project: "beacon", file, find, lines });
+export default {
+  id: "outage",
+  kind: "story",
+  title: "Something breaks at night, and the right phone rings",
+  who: "Every monitoring setup does these steps, whatever it's built with: something checks on a schedule, notices a failure, makes sure it's real, records it, and wakes one person, not everyone. **Worked example:** Kola Foods' checkout starts answering 503 at 2 am; Tunde is on call this week; Beacon does the rest.",
+  steps: [
+    {
+      does: "A checker wakes up in Paris, as it does every 30 seconds.",
+      anywhere: "Something has to run on a schedule, outside any request: a cron job, a scheduler, a long-running worker, or a platform's timer.",
+      elsewhere: [{ platform: 'Linux cron', code: '*/1 * * * * /usr/bin/node /opt/checker/run.js >> /var/log/checker.log 2>&1' }, { platform: 'Kubernetes CronJob', code: 'apiVersion: batch/v1\nkind: CronJob\nspec:\n  schedule: "* * * * *"\n  jobTemplate: { spec: { template: { spec: { containers: [{ name: checker, image: checker:1 }], restartPolicy: Never } } } }' }, { platform: 'AWS', code: 'EventBridge rule: rate(1 minute) → Lambda function "checker"' }, { platform: 'Python (APScheduler)', code: 'scheduler.add_job(run_checks, "interval", seconds=30)\nscheduler.start()' }],
+      says: "Each region's checker is a Durable Object: one long-lived object per region, placed by a location hint. It has no server to run on; it sets an **alarm**, Cloudflare wakes it, it sets the next one (12.19, the other doors).",
+      worlds: [12, 20], checks: ["12.19", "20.24"],
+      code: [B("apps/probe/src/index.ts", "async alarm() {", 12)],
+    },
+    {
+      does: "It asks the core what's due in its region.",
+      anywhere: "Workers ask a central place for their share of the work, and prove who they are when they ask: a token, a signed request, or a private network.",
+      says: "Two Workers on the same account can't call each other's public address, so the checker reaches the core through a **service binding**: a direct internal call that never leaves Cloudflare (12.15). It proves itself with its own token, compared in constant time (1.8).",
+      worlds: [12, 11], checks: ["12.15", "1.8"],
+      code: [B("apps/probe/src/logic.ts", "export async function tick(", 6)],
+    },
+    {
+      does: "It checks the checkout address, safely.",
+      anywhere: "A checker requests the address with a time limit and records the status, the time taken and any error. If users can choose the address, the checker must refuse private and internal addresses, or it becomes a door into your own network (SSRF).",
+      elsewhere: [{ platform: 'Python (requests)', code: 'r = requests.get(url, timeout=10, allow_redirects=False)\nok = r.status_code == 200 and "Order placed" in r.text' }, { platform: 'Go', code: 'client := &http.Client{Timeout: 10 * time.Second}\nres, err := client.Get(url)' }, { platform: 'curl', code: 'curl -s -o /dev/null -w "%{http_code} %{time_total}\\n" --max-time 10 https://shop.example/health' }],
+      says: "Before connecting, it resolves the name itself and refuses any private or internal address, on every redirect too. Otherwise anyone could add a monitor pointing at Cloudflare's or Beacon's own insides (21.19). Every request has a time limit (9.13, 21.21).",
+      worlds: [21, 9, 11], checks: ["21.19", "21.6", "9.13", "21.21"],
+      code: [B("apps/probe/src/logic.ts", "export async function guardedFetch(", 14)],
+    },
+    {
+      does: "Checkout answers 503. The result goes back to the core.",
+      anywhere: "One failure isn't an outage: networks blip. Count a streak of failures before believing it, and ask a second place to check, so a problem on the checker's side isn't mistaken for the site being down.",
+      says: "One failure isn't an incident: networks blip. The engine counts a streak, and a failure in one region asks every other region to check **now** instead of waiting for its turn, so confirmation takes seconds.",
+      worlds: [7, 9], checks: ["7.9", "9.6"],
+      code: [B("apps/api/src/engine.ts", "export async function recordResult(", 12)],
+    },
+    {
+      does: "Three failures, and Atlanta agrees: an incident opens.",
+      anywhere: "Record the incident and the job that announces it together, in one transaction. Otherwise a crash between the two either loses the alert or announces an incident that was never saved.",
+      elsewhere: [{ platform: 'Any SQL database', code: "begin;\ninsert into incidents (...) values (...) returning id;\ninsert into outbox (incident_id, event) values ($1, 'opened');\ncommit;  -- both, or neither" }, { platform: 'Rails', code: 'ActiveRecord::Base.transaction do\n  incident = Incident.create!(...)\n  Outbox.create!(incident: incident, event: "opened")\nend' }],
+      says: "Opening the incident, writing it into the sealed history and adding an **outbox** row happen in one transaction: all or nothing (7.9). The alert is a job added with the change it announces, never before it's committed (15.7).",
+      worlds: [7, 15], checks: ["7.9", "15.7", "7.14"],
+      code: [B("apps/api/src/engine.ts", "const regions = regional ? await failingRegions", 4)],
+    },
+    {
+      does: "Alerts go out at once, without waiting for the next minute.",
+      anywhere: "Answer the caller first, then do the slow work in the background, with something keeping it alive: `ctx.waitUntil` on Workers, a queue elsewhere.",
+      elsewhere: [{ platform: 'Node (BullMQ)', code: 'await alerts.add("incident.opened", { incidentId }, { jobId: `opened-${incidentId}` });' }, { platform: 'Python (Celery)', code: 'send_alerts.delay(incident_id)' }],
+      says: "The answer to the checker is sent first; then `ctx.waitUntil` keeps the Worker alive to send the alerts (12.9). Without `waitUntil`, Cloudflare could stop that work the moment the answer left (12.10).",
+      worlds: [12], checks: ["12.9", "12.10"],
+      code: [B("apps/api/src/worker.ts", '"/v1/probe/results") later(alerts()', 1)],
+    },
+    {
+      does: "Each channel gets the alert exactly once.",
+      anywhere: "Make sending idempotent: one row per person or channel per event, made unique by the database, so running the sender twice sends nothing twice. Retry what can pass later (429, 503); stop on what can't (404, 401).",
+      says: "One row per channel, incident and event, made unique by the database: if two copies of Beacon run this at the same moment, the second insert does nothing (15.6, 15.13: idempotent work). A failed send is retried with a growing wait; a permanent failure (a deleted Slack webhook) stops and says why (16.14).",
+      worlds: [15, 16, 7], checks: ["15.6", "15.13", "16.14", "7.10"],
+      code: [B("apps/api/src/alerts.ts", "export async function fanOut(db: Db) {", 12)],
+    },
+    {
+      does: "Tunde's phone shows the alert, with an Acknowledge link.",
+      anywhere: "The alert must carry a way to answer it. A link in a message is safest when it's signed (it can't be guessed or changed) and needs one deliberate press (mail scanners open links on their own).",
+      elsewhere: [{ platform: 'PagerDuty-style', code: "POST /incidents/{id}/acknowledge  (with the person's token)" }, { platform: 'Slack', code: "Interactive button → your endpoint verifies Slack's signing secret, then acknowledges" }],
+      says: "The link carries a signature made with a key only Beacon has, so it can't be guessed or changed (11.20). Opening it shows the incident; acknowledging takes one deliberate press, so a mail scanner opening the link changes nothing (11.5: GET reads, POST changes).",
+      worlds: [11, 10], checks: ["11.20", "11.5", "11.22"],
+      code: [B("apps/api/src/alerts.ts", "export const ackToken = (sealer: Sealer", 1), B("apps/api/src/app.ts", 'app.post("/v1/ack/:token", async (c) => {', 6)],
+    },
+    {
+      does: "Tunde presses Acknowledge. Escalation stops. The status page says “We're looking into it.”",
+      anywhere: "Acknowledging stops the escalation, so the next person isn't woken. Customers see that someone is on it, never the internal details.",
+      says: "The public page shows that something is wrong, but never the monitor's name or the error: those stay inside the company (16.10, never send internals). The sealed history records the acknowledgement for anyone to verify later.",
+      worlds: [16, 7], checks: ["16.10", "7.18"], screen: "/incidents",
+    },
+  ],
+};

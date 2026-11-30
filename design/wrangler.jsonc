@@ -1,0 +1,7 @@
+{
+  // Beacon's product design, as a preview on the personal Cloudflare account. Static files only.
+  "name": "beacon-design",
+  "account_id": "55944c4c30368e3f8622f9aead13c421",
+  "compatibility_date": "2026-07-01",
+  "assets": { "directory": "./dist" }
+}

@@ -1,0 +1,13 @@
+{
+  // Beacon's regional checkers, on the personal Cloudflare account. One Durable Object per region.
+  "name": "beacon-probe",
+  "account_id": "8bf271792374c8a44ce9a669a50eeb48",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  "triggers": { "crons": ["* * * * *"] },
+  "services": [{ "binding": "CORE", "service": "beacon-core" }],
+  "durable_objects": { "bindings": [{ "name": "PROBE", "class_name": "Probe" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Probe"] }],
+  "vars": { "REGIONS": "AFR,WEUR,ENAM,WNAM,APAC,SAM", "CORE_URL": "https://beacon-core.josephbeacon.workers.dev" }
+  // PROBE_TOKEN is a secret: wrangler secret put PROBE_TOKEN
+}

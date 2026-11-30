@@ -1,0 +1,72 @@
+# Beacon's pipeline: every push is checked; production changes only after a person approves.
+#
+# Before it can deploy, in the GitHub repository's settings:
+#   1. Environments → New environment "production" → Required reviewers: the people who may approve a deploy.
+#   2. Secrets for that environment: CLOUDFLARE_API_TOKEN (Workers Scripts: Edit, Account: Read)
+#      and CLOUDFLARE_ACCOUNT_ID (55944c4c30368e3f8622f9aead13c421, the personal account).
+# Database migrations are not run from here: they need the database password, which never leaves its owner
+# (docs/RUNBOOK.md, "Changing the database").
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Types, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # the core: 54 tests against a real PostgreSQL that the tests start themselves
+      - run: npm run typecheck -w @beacon/api
+      - run: npm test -w @beacon/api
+      # the regional checkers
+      - run: npx tsc --noEmit -p apps/probe
+      - run: npx vitest run --root apps/probe
+      # the web app must build
+      - run: npm run build -w @beacon/web
+
+  deploy:
+    name: Deploy to production (after approval)
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://beacon-core.josephokafor.workers.dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # the core (its build step builds the web app it serves), then the checkers
+      - run: npx wrangler deploy
+        working-directory: apps/api
+      - run: npx wrangler deploy
+        working-directory: apps/probe
+      # a deploy that doesn't answer is rolled back by a person, using the runbook
+      - name: Smoke check
+        run: |
+          set -e
+          curl -fsS https://beacon-core.josephokafor.workers.dev/health
+          curl -fsS https://beacon-core.josephokafor.workers.dev/v1/regions | grep -q '"regions"'
+          curl -fsS https://beacon-core.josephokafor.workers.dev/ | grep -qi '<div id="root">'

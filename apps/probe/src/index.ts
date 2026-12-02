@@ -54,7 +54,7 @@ async function workerTcp(opts: { host: string; port: number; tls: boolean; send:
 }
 
 // CORE is a service binding: Cloudflare doesn't let one worker call another on the same account by its public address
-type Env = { CORE_URL: string; PROBE_TOKEN: string; REGIONS: string; PROBE: DurableObjectNamespace<Probe>; CORE: Fetcher };
+type Env = { CORE_URL: string; PROBE_TOKEN: string; REGIONS: string; PAUSED?: string; PROBE: DurableObjectNamespace<Probe>; CORE: Fetcher };
 
 // Beacon's region codes → Cloudflare location hints
 const HINT: Record<string, DurableObjectLocationHint> = { AFR: "afr", WEUR: "weur", EEUR: "eeur", ENAM: "enam", WNAM: "wnam", SAM: "sam", APAC: "apac", OC: "oc", ME: "me" };
@@ -68,6 +68,8 @@ export class Probe extends DurableObject<Env> {
   }
 
   async alarm() {
+    // PAUSED="1": the checker stops and does not wake again, so Beacon's database gets no claims
+    if (this.env.PAUSED === "1") return;
     const region = await this.ctx.storage.get<string>("region");
     const run = { at: new Date().toISOString(), ok: false, checks: 0, colo: null as string | null, error: null as string | null };
     try {
@@ -119,6 +121,7 @@ async function startAll(env: Env) {
 
 export default {
   async scheduled(_event: ScheduledController, env: Env) {
+    if (env.PAUSED === "1") return;
     await startAll(env);
   },
   /** POST /start with the checkers' token wakes every region now, without waiting for the minute's trigger. */

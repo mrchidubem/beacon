@@ -8,6 +8,6 @@
   "services": [{ "binding": "CORE", "service": "beacon-core" }],
   "durable_objects": { "bindings": [{ "name": "PROBE", "class_name": "Probe" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Probe"] }],
-  "vars": { "REGIONS": "AFR,WEUR,ENAM,WNAM,APAC,SAM", "CORE_URL": "https://beacon-core.josephbeacon.workers.dev" }
+  "vars": { "REGIONS": "AFR,WEUR,ENAM,WNAM,APAC,SAM", "CORE_URL": "https://beacon-core.josephbeacon.workers.dev", "PAUSED": "1" }
   // PROBE_TOKEN is a secret: wrangler secret put PROBE_TOKEN
 }

@@ -9,7 +9,7 @@
     root.classList.toggle("theme-dark", isDark);
     root.classList.toggle("theme-light", !isDark);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", isDark ? "#0b0e14" : "#ffffff");
+    if (meta) meta.setAttribute("content", isDark ? "#0b0e14" : "#f7f7f5");
   } catch (_) {
     document.documentElement.dataset.theme = "light";
     document.documentElement.classList.add("theme-light");

@@ -123,7 +123,7 @@ export function OnCall() {
   const pick = (id) => setF((x) => ({ ...x, participants: x.participants.includes(id) ? x.participants.filter((y) => y !== id) : [...x.participants, id] }));
 
   return (
-    <App active="/oncall" hub="oncall" title="On-Call Rotas" lead="Define responder shift rotations and temporary shift overrides. Escalation policies page whoever is currently on call.">
+    <App active="/oncall" hub="oncall" title="On-Call Rotas" lead="Shift rotations and temporary responder overrides.">
       {list.data ? (
         <div className="flex flex-wrap gap-8">
           <div className="min-w-0 flex-[999_1_600px] grid gap-6 content-start">

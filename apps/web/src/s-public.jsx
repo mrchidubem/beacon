@@ -153,9 +153,9 @@ function InstantPingBar() {
           spellCheck={false}
           autoComplete="off"
         />
-        <button className="btn w-full sm:w-auto shrink-0" disabled={run.busy || !url.trim()}>
+        <button className="btn shrink-0" disabled={run.busy || !url.trim()}>
           <Icon d={I.play} />
-          {run.busy ? "Testing live…" : "Check live"}
+          {run.busy ? "Testing…" : "Check live"}
         </button>
       </form>
 
@@ -329,24 +329,24 @@ export function Home() {
                 <Icon d={I.arrow} className="size-3.5 text-muted" />
               </a>
 
-              <h1 className="h-display mt-5 text-[36px] sm:text-[48px] lg:text-[56px]">
+              <h1 className="h-display mt-4 text-[30px] sm:text-[40px] lg:text-[46px]">
                 Know the moment it breaks. <span className="text-brand">Answer the first minute.</span>
               </h1>
 
-              <p className="mt-5 max-w-[46ch] text-[16px] leading-[1.62] text-ink-2 md:text-[17.5px]">
-                Beacon watches your web apps, multi-step API journeys, TCP &amp; TLS sockets, DNS records, and inbound Sentry / Grafana alerts — confirming outages across 6 global regions, paging on-call once, and sealing your status history with SHA-256.
+              <p className="mt-4 max-w-[46ch] text-[14.5px] leading-[1.6] text-ink-2 md:text-[15.5px]">
+                Multi-region HTTP, API journey, TCP/TLS, DNS, and Sentry/Grafana checks — quorum-verified across 6 global regions with SHA-256 sealed status pages.
               </p>
 
-              <div className="mt-7 flex flex-wrap gap-3">
-                <a href="/signup" className="btn btn-lg w-full sm:w-auto">
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <a href="/signup" className="btn btn-lg">
                   Start free workspace <Icon d={I.arrow} />
                 </a>
-                <a href="/demo" className="btn btn-line btn-lg w-full sm:w-auto">
-                  Try the live demo
+                <a href="/demo" className="btn btn-line btn-lg">
+                  Live demo
                 </a>
               </div>
-              <p className="mt-3 text-[13px] text-muted">
-                No account needed for the Kola Foods live demo. Free in early access — first checks run under 60 seconds.
+              <p className="mt-2.5 text-[12px] text-muted">
+                Instant Kola Foods sandbox — no account required.
               </p>
 
               <dl className="mt-7 grid grid-cols-1 divide-y divide-line rounded-[10px] border border-line bg-sheet sm:grid-cols-3 sm:divide-x sm:divide-y-0">

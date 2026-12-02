@@ -26,7 +26,7 @@ const MARK = {
 export function Mark({ s, word, className = "" }) {
   const [w, tone] = MARK[s] ?? MARK.unknown;
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 py-[3.5px] text-[12px] font-[600] leading-none ring-1 ring-inset ${TONE[tone]} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 py-[3px] text-[11.5px] font-[580] leading-none ring-1 ring-inset ${TONE[tone]} ${className}`}>
       <span aria-hidden className={`inline-block size-1.5 shrink-0 rounded-full bg-current ${tone === "down" ? "pulse" : ""}`} />
       {word ?? w}
     </span>
@@ -100,11 +100,9 @@ export function Trace({ points = [], height = 40, className = "", ink = "var(--c
   vals.forEach((v, i) => {
     if (v == null) return;
     const last = segs.at(-1);
-    // Bridge minor empty time-bucket gaps (<= 8 buckets) unless a failure occurred between them,
-    // so multi-hour sparklines render as a continuous telemetry trace rather than broken stubs.
     const prevIdx = last?.at(-1)[0];
     const failedBetween = prevIdx != null && points.slice(prevIdx + 1, i).some((p) => p?.fails);
-    if (last && i - prevIdx <= 10 && !failedBetween) last.push([i, v]);
+    if (last && !failedBetween) last.push([i, v]);
     else segs.push([[i, v]]);
   });
   const line = segs.map((s) => s.map(([i, v], k) => `${k ? "L" : "M"}${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(" ")).join(" ");
@@ -116,19 +114,19 @@ export function Trace({ points = [], height = 40, className = "", ink = "var(--c
       {points.map((p, i) => (p?.fails ? <span key={i} aria-hidden className="absolute inset-y-0 hatch-down" style={{ left: `${(i / n) * 100}%`, width: `${100 / n}%` }} /> : null))}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full" role="img" aria-label={label}>
         <defs>
-          <linearGradient id={`f${gid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: ink, stopOpacity: fullChart ? 0.14 : 0.1 }} /><stop offset="1" style={{ stopColor: ink, stopOpacity: 0 }} /></linearGradient>
+          <linearGradient id={`f${gid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: ink, stopOpacity: fullChart ? 0.13 : 0.08 }} /><stop offset="1" style={{ stopColor: ink, stopOpacity: 0 }} /></linearGradient>
         </defs>
         {fullChart && (
           <g aria-hidden stroke="currentColor" className="text-line" strokeDasharray="2 3" strokeWidth="1">
-            <line x1="0" y1="28" x2="100" y2="28" vectorEffect="non-scaling-stroke" />
-            <line x1="0" y1="64" x2="100" y2="64" vectorEffect="non-scaling-stroke" />
+            <line x1="0" y1="30" x2="100" y2="30" vectorEffect="non-scaling-stroke" />
+            <line x1="0" y1="65" x2="100" y2="65" vectorEffect="non-scaling-stroke" />
           </g>
         )}
         {area && <path d={area} fill={`url(#f${gid})`} />}
-        <path d={line} fill="none" style={{ stroke: ink }} strokeWidth={fullChart ? 1.65 : 1.4} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={line} fill="none" style={{ stroke: ink }} strokeWidth={fullChart ? 1.6 : 1.35} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
         {vals.filter((v) => v != null).length === 1 && vals.map((v, i) => (v != null ? <circle key={i} cx={x(i)} cy={y(v)} r="1.5" style={{ fill: ink }} vectorEffect="non-scaling-stroke" /> : null))}
       </svg>
-      {empty && fullChart && <p className="absolute inset-0 grid place-items-center text-[13px] text-muted">No checks in this span yet</p>}
+      {empty && fullChart && <p className="absolute inset-0 grid place-items-center text-[12.5px] text-muted">No checks in this span yet</p>}
       {axis && (
         <div className="absolute inset-x-3 bottom-1.5 flex justify-between mono text-[10.5px] text-muted">
           {axis.map((a) => <span key={a}>{a}</span>)}
@@ -260,10 +258,10 @@ export function Seal({ n, hash, className = "" }) {
 
 export function Block({ title, aside, children, className = "" }) {
   return (
-    <section className={`sheet p-5 ${className}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-3">
-        <h2 className="h-sub text-[15px] text-ink">{title}</h2>
-        {aside && <div className="text-[13px] text-muted">{aside}</div>}
+    <section className={`sheet p-4 sm:p-4.5 ${className}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-2.5">
+        <h2 className="h-sub text-[13.5px] text-ink">{title}</h2>
+        {aside && <div className="text-[12px] text-muted">{aside}</div>}
       </div>
       {children}
     </section>
@@ -277,10 +275,10 @@ export function Stats({ items, className = "" }) {
       {items.map(([k, v, tone], idx) => (
         <div
           key={k}
-          className={`border-line px-4 py-3.5 sm:px-5 ${idx >= 2 ? "border-t sm:border-t-0" : ""} ${idx % 2 === 1 ? "border-l sm:border-l" : idx > 0 ? "sm:border-l" : ""} ${odd && idx === items.length - 1 ? "col-span-2 border-l-0 sm:col-span-1 sm:border-l" : ""}`}
+          className={`border-line px-4 py-3 sm:px-4.5 ${idx >= 2 ? "border-t sm:border-t-0" : ""} ${idx % 2 === 1 ? "border-l sm:border-l" : idx > 0 ? "sm:border-l" : ""} ${odd && idx === items.length - 1 ? "col-span-2 border-l-0 sm:col-span-1 sm:border-l" : ""}`}
         >
-          <dt className="truncate text-[11.5px] font-[550] text-muted">{k}</dt>
-          <dd className={`mt-1 text-[20px] sm:text-[22px] font-[670] leading-tight tracking-[-0.028em] tabular-nums ${tone === "down" ? "text-down" : tone === "up" ? "text-up" : tone === "warn" ? "text-warn" : "text-ink"}`}>{v}</dd>
+          <dt className="truncate text-[11.5px] font-[520] text-muted">{k}</dt>
+          <dd className={`mt-1 text-[19px] sm:text-[20px] font-[640] leading-tight tracking-[-0.025em] tabular-nums ${tone === "down" ? "text-down" : tone === "up" ? "text-up" : tone === "warn" ? "text-warn" : "text-ink"}`}>{v}</dd>
         </div>
       ))}
     </dl>
@@ -328,18 +326,20 @@ export function Tabs({ items, value, onChange, className = "" }) {
 /** Sub-navigation bar connecting related screens within one primary workspace pillar. */
 export function HubTabs({ items, current, base, className = "" }) {
   return (
-    <nav aria-label="Section navigation" className={`mb-6 hub-tabs ${className}`}>
-      {items.map(([subPath, label, badge]) => {
-        const on = current === subPath;
-        return (
-          <a key={subPath} href={`${base}${subPath}`} aria-current={on ? "page" : undefined} className="hub-tab">
-            <span>{label}</span>
-            {badge != null && badge > 0 && (
-              <span className="mono rounded-full bg-down/15 px-1.5 py-0.5 text-[10.5px] font-[650] text-down">{badge}</span>
-            )}
-          </a>
-        );
-      })}
+    <nav aria-label="Section navigation" className={`mb-5 flex overflow-x-auto pb-0.5 no-bar ${className}`}>
+      <div className="tabs flex-nowrap!">
+        {items.map(([subPath, label, badge]) => {
+          const on = current === subPath;
+          return (
+            <a key={subPath} href={`${base}${subPath}`} aria-current={on ? "page" : undefined} className="tab">
+              <span>{label}</span>
+              {badge != null && badge > 0 && (
+                <span className="mono rounded-full bg-down/15 px-1.5 py-0.5 text-[10px] font-[620] text-down">{badge}</span>
+              )}
+            </a>
+          );
+        })}
+      </div>
     </nav>
   );
 }
@@ -446,7 +446,7 @@ export function applyDomTheme(t = getTheme()) {
   root.classList.toggle("theme-light", light);
   root.classList.toggle("theme-dark", !light);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", light ? "#ffffff" : "#0b0e14");
+  if (meta) meta.setAttribute("content", light ? "#f7f7f5" : "#0b0e14");
 }
 
 export function setTheme(t) {
@@ -525,8 +525,8 @@ const readMini = () => {
 export function ShellSkeleton() {
   const mini = readMini();
   return (
-    <div className={`min-h-svh pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 ${mini ? "lg:pl-[68px]" : "lg:pl-[236px]"}`}>
-      <aside aria-hidden className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-sheet lg:flex ${mini ? "w-[68px]" : "w-[236px]"}`}>
+    <div className={`min-h-svh pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 ${mini ? "lg:pl-[68px]" : "lg:pl-[240px]"}`}>
+      <aside aria-hidden className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-sheet lg:flex ${mini ? "w-[68px]" : "w-[240px]"}`}>
         <div className="flex h-14 items-center px-4"><Wordmark iconOnly={mini} /></div>
         <div className="grid gap-3 px-4 pt-4">
           {[68, 54, 62, 58, 50, 46].map((w, idx) => (
@@ -859,17 +859,17 @@ function Sidebar({ subPath, mini = false, onToggleMini, onGo, drawer = false }) 
                 title={mini ? p.label : undefined}
                 aria-current={on ? "page" : undefined}
                 className={`group relative flex items-center rounded-[8px] transition-colors ${
-                  mini ? "h-9.5 justify-center px-0" : "gap-2.5 px-2.5 py-2 text-[13.5px]"
+                  mini ? "h-9.5 justify-center px-0" : "gap-2.5 px-2.5 py-2 text-[13px]"
                 } ${
                   on
-                    ? "bg-[var(--brand-tint)] font-[630] text-brand"
-                    : "font-[520] text-ink-2 hover:bg-raise hover:text-ink"
+                    ? "bg-[var(--brand-tint)] font-[600] text-brand"
+                    : "font-[500] text-ink-2 hover:bg-raise hover:text-ink"
                 }`}
               >
-                <Icon d={p.icon} className={`size-[16px] ${on ? "text-brand" : "text-muted group-hover:text-ink"}`} />
+                <Icon d={p.icon} className={`size-[15.5px] ${on ? "text-brand" : "text-muted group-hover:text-ink"}`} />
                 {!mini && <span className="grow truncate">{p.label}</span>}
                 {p.key === "incidents" && openCount > 0 && !mini && (
-                  <span className="mono rounded-full bg-down px-1.5 py-0.5 text-[10.5px] font-[700] text-white">{openCount}</span>
+                  <span className="mono rounded-full bg-down px-1.5 py-0.5 text-[10px] font-[650] text-white">{openCount}</span>
                 )}
                 {p.key === "incidents" && openCount > 0 && mini && (
                   <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full bg-down" />
@@ -881,17 +881,17 @@ function Sidebar({ subPath, mini = false, onToggleMini, onGo, drawer = false }) 
 
         {/* Quick public status page link */}
         {!mini && (
-          <div className="mt-5 border-t border-line pt-3.5">
+          <div className="mt-5 border-t border-line pt-3">
             <a
               href={`/s/${org.slug}`}
               onClick={onGo}
-              className="flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-[13px] font-[530] text-ink-2 transition-colors hover:bg-raise hover:text-ink"
+              className="flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-[12.5px] font-[500] text-ink-2 transition-colors hover:bg-raise hover:text-ink"
             >
               <span className="inline-flex items-center gap-2.5 truncate">
-                <Icon d={I.globe} className="size-4 text-muted" />
-                <span className="truncate">Live status page</span>
+                <Icon d={I.globe} className="size-3.5 text-muted" />
+                <span className="truncate">Public status page</span>
               </span>
-              <Icon d={I.out} className="size-3.5 text-muted" />
+              <Icon d={I.out} className="size-3 text-muted" />
             </a>
           </div>
         )}
@@ -933,8 +933,8 @@ function Sidebar({ subPath, mini = false, onToggleMini, onGo, drawer = false }) 
         ) : (
           <>
             <div className="flex items-center justify-between gap-2 px-2 pb-2">
-              <p className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[12px] font-[540] text-muted">
-                <span aria-hidden className="size-2 shrink-0 rounded-full bg-up" />
+              <p className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[12px] font-[500] text-muted">
+                <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-up" />
                 {regionCount ? `${regionCount} region${regionCount > 1 ? "s" : ""} live` : "Core ready"}
               </p>
             </div>
@@ -1048,16 +1048,16 @@ const sinceShort = (t) => {
 };
 
 function TopBar({ subPath, onMenu, onSearch }) {
-  const { org, base, incidents } = useOrg();
+  const { me, base, incidents } = useOrg();
   const live = incidents.filter((i) => i.status === "open").sort((a, b) => new Date(a.opened_at) - new Date(b.opened_at));
   const back = resolveBackLink(subPath, base);
 
   return (
     <header className="shell-bar sticky top-0 z-30 border-b border-line">
-      <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-2.5 px-4 md:px-8">
+      <div className="mx-auto flex h-13 max-w-[1280px] items-center gap-2.5 px-4 md:px-7">
         {back ? (
-          <a href={back[0]} className="inline-flex min-h-9 items-center gap-1.5 rounded-[7px] pr-2 text-[13.5px] font-[620] text-ink lg:hidden">
-            <Icon d={I.left} className="size-4 text-brand" />
+          <a href={back[0]} className="inline-flex min-h-8 items-center gap-1.5 rounded-[7px] pr-2 text-[13px] font-[600] text-ink lg:hidden">
+            <Icon d={I.left} className="size-3.5 text-brand" />
             <span>{back[1]}</span>
           </a>
         ) : (
@@ -1074,32 +1074,38 @@ function TopBar({ subPath, onMenu, onSearch }) {
         <button
           type="button"
           onClick={onSearch}
-          className="hidden md:flex h-9 w-full max-w-[360px] items-center gap-2.5 rounded-[8px] border border-line bg-sheet px-3 text-[13px] text-muted transition-colors hover:border-line-2 hover:text-ink"
+          className="hidden md:flex h-8.5 w-full max-w-[320px] items-center gap-2 rounded-[7px] border border-line bg-sheet px-3 text-[12.5px] text-muted transition-colors hover:border-line-2 hover:text-ink"
         >
           <Icon d={I.search} className="size-3.5" />
-          <span className="grow text-left">Search monitors, incidents, or jump…</span>
-          <kbd className="mono rounded border border-line px-1.5 py-0.5 text-[10.5px] text-muted">⌘K</kbd>
+          <span className="grow text-left">Search or jump…</span>
+          <kbd className="mono rounded border border-line px-1.5 py-0.5 text-[10px] text-muted">⌘K</kbd>
         </button>
 
         <div className="ml-auto flex items-center gap-2">
+          {me.demo && (
+            <a
+              href="/signup"
+              className="hidden sm:inline-flex h-7.5 items-center gap-1.5 rounded-full border border-[var(--brand-line)] bg-[var(--brand-tint)] px-2.5 text-[11.5px] font-[560] text-brand hover:underline"
+            >
+              <span>Demo mode</span>
+              <span className="text-muted">·</span>
+              <span>Start free →</span>
+            </a>
+          )}
           <button type="button" onClick={onSearch} className="md:hidden btn btn-ghost btn-sm" aria-label="Search">
             <Icon d={I.search} />
           </button>
           {live.length > 0 ? (
-            <a href={`${base}/incidents/${live[0].number}`} className="inline-flex items-center gap-1.5 rounded-full bg-down/12 px-3 py-1 text-[12px] font-[630] text-down ring-1 ring-inset ring-down/30">
+            <a href={`${base}/incidents/${live[0].number}`} className="inline-flex items-center gap-1.5 rounded-full bg-down/12 px-2.5 py-1 text-[11.5px] font-[600] text-down ring-1 ring-inset ring-down/30">
               <span className="size-1.5 rounded-full bg-down pulse" aria-hidden />
               <span>{live.length} incident{live.length > 1 ? "s" : ""}</span>
               <span className="hidden sm:inline text-down/80">· {sinceShort(live[0].opened_at)}</span>
             </a>
           ) : (
-            <a
-              href={`/s/${org.slug}`}
-              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-line bg-sheet px-2.5 text-[12.5px] font-[550] text-ink-2 transition-colors hover:border-line-2 hover:text-ink"
-            >
+            <span className="hidden lg:inline-flex items-center gap-1.5 rounded-full bg-up/10 px-2.5 py-1 text-[11.5px] font-[580] text-up ring-1 ring-inset ring-up/25">
               <span className="size-1.5 rounded-full bg-up" aria-hidden />
-              <span>Status page</span>
-              <Icon d={I.out} className="size-3 text-muted" />
-            </a>
+              Operational
+            </span>
           )}
           <ThemeToggle className="size-8!" />
         </div>
@@ -1273,17 +1279,17 @@ export function App({ active = "", hub = null, title, lead, actions, children })
   }, [base, can]);
 
   return (
-    <div className={`min-h-svh pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 transition-[padding] duration-150 ${mini ? "lg:pl-[68px]" : "lg:pl-[236px]"}`}>
+    <div className={`min-h-svh pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 transition-[padding] duration-150 ${mini ? "lg:pl-[68px]" : "lg:pl-[240px]"}`}>
       <div aria-hidden className={`top-progress ${busy ? "on" : ""}`} />
 
-      <aside className={`fixed inset-y-0 left-0 z-40 hidden border-r border-line bg-sheet lg:block transition-[width] duration-150 ${mini ? "w-[68px]" : "w-[236px]"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 hidden border-r border-line bg-sheet lg:block transition-[width] duration-150 ${mini ? "w-[68px]" : "w-[240px]"}`}>
         <Sidebar subPath={subPath} mini={mini} onToggleMini={toggleMini} />
       </aside>
 
       {menu && (
         <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={() => setMenu(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[284px] max-w-[85vw] border-r border-line bg-sheet rise">
+          <aside className="absolute inset-y-0 left-0 w-[276px] max-w-[85vw] border-r border-line bg-sheet rise">
             <Sidebar subPath={subPath} drawer onGo={() => setMenu(false)} />
           </aside>
         </div>
@@ -1295,34 +1301,19 @@ export function App({ active = "", hub = null, title, lead, actions, children })
       <TopBar subPath={subPath} onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} />
 
       {!online && (
-        <div role="status" className="border-b border-warn-mark/30 bg-warn-mark/10 px-4 py-2 text-center text-[13px] font-[580] text-warn">
-          Offline — showing cached workspace data. Beacon will sync automatically once your connection returns.
+        <div role="status" className="border-b border-warn-mark/30 bg-warn-mark/10 px-4 py-2 text-center text-[12.5px] font-[560] text-warn">
+          Offline — showing cached workspace data.
         </div>
       )}
 
-      {me.demo && (
-        <div role="region" aria-label="Demo workspace notice" className="border-b border-[var(--brand-line)] bg-[var(--brand-tint)]">
-          <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-[12.5px] md:px-8">
-            <span className="text-ink-2">
-              <strong className="font-[650] text-brand">Demo Workspace</strong>
-              <span className="hidden sm:inline"> · Viewing Kola Foods in read-only mode — explore incidents, replay an outage, or verify the SHA-256 seal.</span>
-              <span className="sm:hidden"> · Read-only Kola Foods</span>
-            </span>
-            <a href="/signup" className="font-[640] text-brand hover:underline">
-              Start free →
-            </a>
-          </div>
-        </div>
-      )}
-
-      <main className="mx-auto max-w-[1280px] px-4 pb-16 md:px-8 md:pb-24">
+      <main className="mx-auto max-w-[1280px] px-4 pb-16 md:px-7 md:pb-20">
         {(title || actions) && (
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-6 pb-5 md:pt-8 md:pb-6">
-            <div className="min-w-0 max-w-[780px]">
-              {title && <h1 className="h-title text-shine text-[25px] md:text-[31px]">{title}</h1>}
-              {lead && <p className="mt-1.5 text-[14.5px] leading-[1.6] text-ink-2">{lead}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-5 pb-4 md:pt-6 md:pb-5">
+            <div className="min-w-0 max-w-[680px]">
+              {title && <h1 className="h-title text-shine text-[20px] md:text-[22px]">{title}</h1>}
+              {lead && <p className="mt-1 text-[13px] leading-[1.5] text-muted">{lead}</p>}
             </div>
-            {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
           </div>
         )}
         {hubItems && <HubTabs items={hubItems} current={active || subPath} base={base} />}

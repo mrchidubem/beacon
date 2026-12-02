@@ -10,10 +10,8 @@ import {
 } from "./ui";
 
 const titleOf = (entries, n) => {
-  const openedTitle = entries.find((e) => e.kind === "incident.opened" && e.body?.incident === n)?.body?.title;
-  if (openedTitle) return openedTitle;
   const first = entries.find((e) => e.kind === "status.published" && e.body?.incident === n)?.body?.body;
-  return first ? (first.length > 120 ? `${first.slice(0, 118)}…` : first) : `Incident ${n}`;
+  return first ? (first.length > 90 ? `${first.slice(0, 88)}…` : first) : (entries.find((e) => e.kind === "incident.opened" && e.body?.incident === n)?.body?.title ?? `Incident ${n}`);
 };
 
 const isoDay = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
@@ -185,18 +183,18 @@ export function StatusPage({ slug }) {
 
         {past.length > 0 && (
           <section className="mt-10">
-            <div className="flex items-end justify-between gap-4 border-b border-line pb-2.5">
-              <h2 className="h-sub text-[16.5px]">Past incidents</h2>
-              <a href={`/s/${slug}/history`} className="text-[12.5px] font-[560] text-brand hover:underline">Full sealed log →</a>
+            <div className="flex items-end justify-between gap-4 border-b border-line pb-2">
+              <h2 className="h-sub text-[15px]">Past incidents</h2>
+              <a href={`/s/${slug}/history`} className="text-[12px] font-[540] text-brand hover:underline">Full log →</a>
             </div>
-            <div className="sheet mt-3 divide-y divide-line px-5">
+            <div className="sheet mt-3 divide-y divide-line px-4">
               {past.map(({ r, o }) => (
-                <a key={r.seq} href={`/s/${slug}/incidents/${r.body.incident}`} className="grid gap-1 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-4 transition-colors hover:text-brand">
-                  <span className="min-w-0 text-[14px] font-[560] leading-[1.5] text-ink hover:underline">
-                    <Mono className="mr-2 text-[11.5px] font-[600] text-muted">INC-{r.body.incident}</Mono>
+                <a key={r.seq} href={`/s/${slug}/incidents/${r.body.incident}`} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-4 transition-colors hover:text-brand">
+                  <span className="min-w-0 text-[13.5px] font-[540] text-ink hover:underline">
+                    <Mono className="mr-2 text-[11px] text-muted">INC-{r.body.incident}</Mono>
                     {titleOf(entries, r.body.incident)}
                   </span>
-                  <Mono className="shrink-0 text-[12px] text-muted">{when(o?.at ?? r.at)} · {r.body.minutes} min · resolved</Mono>
+                  <Mono className="shrink-0 text-[11.5px] text-muted">{when(o?.at ?? r.at)} · {r.body.minutes} min</Mono>
                 </a>
               ))}
             </div>

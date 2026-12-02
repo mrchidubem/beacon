@@ -81,7 +81,7 @@ export function Team() {
             <form className="grid gap-4 pt-4 sm:grid-cols-[minmax(0,1fr)_150px_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); invite.run(f.email.trim().toLowerCase(), f.role).then((ok) => ok && setF({ ...f, email: "" })); }}>
               <Field label="Their email"><input className="field" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required placeholder="sre@company.com" /></Field>
               <Field label="Role"><select className="field" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{ROLES.slice(1).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
-              <button className="btn" disabled={invite.busy}>{invite.busy ? "Adding…" : "Add"}</button>
+              <button className="btn btn-sm" disabled={invite.busy}>{invite.busy ? "Adding…" : "Add member"}</button>
             </form>
             <p className="mt-3 text-[13px] text-muted">Existing Beacon users join immediately; new teammates receive a single-use 7-day invite link.</p>
             {invites.data?.invitations.length > 0 && (

@@ -42,8 +42,8 @@ export function Incidents() {
       active="/incidents"
       hub="incidents"
       title="Incidents"
-      lead="Every confirmed outage, response time, and root-cause attribution. Beacon opens incidents automatically once quorum is met."
-      actions={incidents.length > 0 && <button type="button" className="btn btn-line" onClick={exportCsv}><Icon d={I.down} />Export CSV</button>}
+      lead="Confirmed multi-region outages and response times."
+      actions={incidents.length > 0 && <button type="button" className="btn btn-line btn-sm" onClick={exportCsv}><Icon d={I.down} />Export CSV</button>}
     >
       <Stats
         items={[
@@ -162,35 +162,35 @@ export function Incident({ n }) {
     <App active="/incidents" title={null}>
       {replay && <Replay slug={org.slug} data={d.data} onClose={() => setReplay(false)} />}
 
-      <div className="pt-6 pb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="pt-5 pb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <p className="text-[12.5px] font-[550] text-muted">
-            <span className="hidden lg:inline"><a href={`${base}/incidents`} className="text-ink-2 underline underline-offset-2">Incidents</a> / </span>
+          <p className="text-[12px] text-muted">
+            <span className="hidden lg:inline"><a href={`${base}/incidents`} className="font-[540] text-ink-2 hover:underline">Incidents</a> / </span>
             <span className="mono">INC-{inc.number}</span>
           </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
-            <h1 className="h-title text-[25px] md:text-[30px]">{inc.title}</h1>
-            <Mark s={inc.status} word={isOpen ? `Open ${since(inc.opened_at)}` : `Resolved after ${dur(lasted(inc))}`} />
+          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h1 className="h-title text-[20px] md:text-[22px]">{inc.title}</h1>
+            <Mark s={inc.status} word={isOpen ? `Open ${since(inc.opened_at)}` : `Resolved · ${dur(lasted(inc))}`} />
           </div>
-          <p className="mt-1.5 text-[13.5px] text-ink-2">
-            Opened {when(inc.opened_at)} ·{" "}
+          <p className="mt-1 text-[12.5px] text-muted">
+            {when(inc.opened_at)} ·{" "}
             {inc.acknowledged_at
-              ? `acknowledged${ackedBy ? ` by ${ackedBy}` : ""} ${dur(new Date(inc.acknowledged_at) - new Date(inc.opened_at))} in`
-              : isOpen ? "not acknowledged yet" : "never acknowledged"}
-            {inc.resolved_at ? ` · resolved ${when(inc.resolved_at)}` : ""}
+              ? `acked${ackedBy ? ` by ${ackedBy}` : ""} in ${dur(new Date(inc.acknowledged_at) - new Date(inc.opened_at))}`
+              : isOpen ? "unacknowledged" : "unacked"}
+            {inc.resolved_at ? ` · resolved ${clock(inc.resolved_at).slice(0, 5)}` : ""}
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+        <div className="flex flex-wrap items-center gap-1.5">
           {isOpen && can("responder") && (
-            <button type="button" className={`btn col-span-2 sm:col-span-1 ${inc.acknowledged_at ? "btn-line" : ""}`} onClick={() => ack.run()} disabled={!!inc.acknowledged_at || ack.busy}>
-              {inc.acknowledged_at ? <><Icon d={I.check} />Acknowledged</> : ack.busy ? "Acknowledging…" : "Acknowledge"}
+            <button type="button" className={`btn btn-sm ${inc.acknowledged_at ? "btn-line" : ""}`} onClick={() => ack.run()} disabled={!!inc.acknowledged_at || ack.busy}>
+              {inc.acknowledged_at ? <><Icon d={I.check} />Acked</> : ack.busy ? "Saving…" : "Acknowledge"}
             </button>
           )}
-          <button type="button" className="btn btn-line" onClick={() => setReplay(true)}><Icon d={I.play} />Replay</button>
-          {inc.status === "resolved" && <a href={`${base}/incidents/${inc.number}/postmortem`} className="btn btn-line">Postmortem</a>}
-          <a href={`${base}/monitors/${inc.monitor_id}`} className="btn btn-line">Monitor</a>
-          <a href={`${base}/incidents/${inc.number}/page`} className="btn btn-line">Pager view</a>
+          <button type="button" className="btn btn-line btn-sm" onClick={() => setReplay(true)}><Icon d={I.play} />Replay</button>
+          {inc.status === "resolved" && <a href={`${base}/incidents/${inc.number}/postmortem`} className="btn btn-line btn-sm">Postmortem</a>}
+          <a href={`${base}/monitors/${inc.monitor_id}`} className="btn btn-line btn-sm">Monitor</a>
+          <a href={`${base}/incidents/${inc.number}/page`} className="btn btn-line btn-sm">Pager</a>
         </div>
       </div>
 
@@ -200,10 +200,10 @@ export function Incident({ n }) {
       {/* Five Outage Answers */}
       <dl className="sheet grid overflow-hidden sm:grid-cols-2 lg:grid-cols-5">
         {answers.map(([q, a, detail], i) => (
-          <div key={q} className={`p-4 border-line ${i ? "border-t sm:border-t-0 lg:border-l" : ""} ${i === 2 ? "sm:border-t lg:border-t-0" : ""} ${i === 3 ? "sm:border-l-0 lg:border-l" : ""} ${i === 4 ? "sm:border-t sm:col-span-2 lg:col-span-1 lg:border-t-0" : ""} ${i % 2 && i < 4 ? "sm:border-l" : ""}`}>
+          <div key={q} className={`px-4 py-3.5 border-line ${i ? "border-t sm:border-t-0 lg:border-l" : ""} ${i === 2 ? "sm:border-t lg:border-t-0" : ""} ${i === 3 ? "sm:border-l-0 lg:border-l" : ""} ${i === 4 ? "sm:border-t sm:col-span-2 lg:col-span-1 lg:border-t-0" : ""} ${i % 2 && i < 4 ? "sm:border-l" : ""}`}>
             <dt className="label">{q}</dt>
-            <dd className={`h-sub mt-2 text-[17px] ${i === 4 && !updates.length && isOpen ? "text-down" : "text-ink"}`}>{a}</dd>
-            <dd className="mt-1 text-[13px] text-ink-2 break-words">{detail}</dd>
+            <dd className={`h-sub mt-1.5 text-[14.5px] ${i === 4 && !updates.length && isOpen ? "text-down" : "text-ink"}`}>{a}</dd>
+            <dd className="mt-1 text-[12.5px] leading-[1.45] text-muted break-words">{detail}</dd>
           </div>
         ))}
       </dl>

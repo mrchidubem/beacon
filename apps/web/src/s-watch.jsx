@@ -215,15 +215,15 @@ export function WatchDetail({ data, pause, base }) {
 
   return (
     <>
-      <div className="pt-6 pb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="pt-5 pb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <p className="hidden lg:block text-[13px] text-muted"><a href={beat || isInbound ? `${base}/heartbeats` : base} className="font-[560] text-ink-2 underline underline-offset-2">{beat || isInbound ? "Heartbeats & Webhooks" : "Monitors"}</a>{m.component ? ` / ${m.component}` : ""}</p>
-          <div className="lg:mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1"><h1 className="h-title text-[25px] md:text-[30px]">{m.name}</h1><Mark s={s} word={m.in_maintenance ? "In maintenance" : undefined} /></div>
-          <p className="mt-1 mono text-ink-2 break-all">{isInbound ? `Inbound ${PROVIDER_LABEL[m.inbound.provider] ?? "Alert"} Webhook` : beat ? "Heartbeat" : m.kind === "tls" ? `Certificate · ${m.url}` : `Domain · ${m.url}`}</p>
+          <p className="hidden lg:block text-[12px] text-muted"><a href={beat || isInbound ? `${base}/heartbeats` : base} className="font-[540] text-ink-2 hover:underline">{beat || isInbound ? "Heartbeats & Webhooks" : "Overview"}</a>{m.component ? ` / ${m.component}` : ""}</p>
+          <div className="lg:mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1"><h1 className="h-title text-[20px] md:text-[22px]">{m.name}</h1><Mark s={s} word={m.in_maintenance ? "Maintenance" : undefined} /></div>
+          <p className="mt-0.5 mono text-[12px] text-muted break-all">{isInbound ? `Inbound ${PROVIDER_LABEL[m.inbound.provider] ?? "Alert"} Webhook` : beat ? "Heartbeat" : m.kind === "tls" ? `Certificate · ${m.url}` : `Domain · ${m.url}`}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {can("admin") && <button type="button" className="btn btn-line" onClick={() => pause.run(!m.paused)} disabled={pause.busy}><Icon d={m.paused ? I.play : I.pause} />{m.paused ? "Resume" : "Pause"}</button>}
-          {stats.open_incident && <a href={`${base}/incidents/${stats.open_incident}`} className="btn btn-red">Open incident INC-{stats.open_incident}</a>}
+        <div className="flex flex-wrap items-center gap-2">
+          {can("admin") && <button type="button" className="btn btn-line btn-sm" onClick={() => pause.run(!m.paused)} disabled={pause.busy}><Icon d={m.paused ? I.play : I.pause} />{m.paused ? "Resume" : "Pause"}</button>}
+          {stats.open_incident && <a href={`${base}/incidents/${stats.open_incident}`} className="btn btn-red btn-sm">INC-{stats.open_incident}</a>}
         </div>
       </div>
       <Stats items={items} />

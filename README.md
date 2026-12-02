@@ -12,6 +12,16 @@ quietly rewrite.
 - A live status page (the demo company, Kola Foods): https://beacon-core.josephbeacon.workers.dev/s/kola-foods
 - The approved design, every screen: https://beacon-design.josephokafor.workers.dev
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens/beacon-home-dark.webp">
+  <img alt="Beacon's home page: the first minute of an outage, answered" src="docs/screens/beacon-home-light.webp" width="100%">
+</picture>
+
+<p>
+  <img alt="A public status page with its 90-day history" src="docs/screens/beacon-status-light.webp" width="66%">
+  <img alt="An incident on a phone" src="docs/screens/beacon-inc-light-phone.webp" width="22%">
+</p>
+
 ## How it fits together
 
 ```
@@ -19,7 +29,7 @@ quietly rewrite.
  ┌──────────────────────┐  claim / results  ┌──────────────────────────────────────┐  Hyperdrive  ┌────────────────┐
  │ apps/probe            │ ───────────────▶ │ apps/api  (Hono)                       │ ───────────▶ │ monitors        │
  │ a Durable Object per  │   service binding│  · the API and the web app (apps/web)  │              │ check_results   │
- │ region; every 10 s it │                  │  · the incident engine (3 fail / 2 pass)│              │ incidents       │
+ │ region; every 30 s it │                  │  · the incident engine (3 fail / 2 pass)│              │ incidents       │
  │ claims due checks,     │                  │  · alerts: outbox → deliveries, once    │              │ seal_log (chain)│
  │ runs them, reports the │                  │  · escalation, heartbeats, expiry       │              │ …               │
  │ city it really ran in  │                  │  · cron each minute; Hasher DO for      │              └────────────────┘

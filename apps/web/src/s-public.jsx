@@ -104,116 +104,21 @@ export function DemoLaunch() {
   return <ShellSkeleton />;
 }
 
-function InstantPingBar() {
-  const [url, setUrl] = useState("https://cloudflare.com");
-  const [res, setRes] = useState(null);
-  const run = useAction(async (target) => {
-    const u = (typeof target === "string" ? target : url).trim();
-    if (!u) return;
-    if (typeof target === "string") setUrl(u);
-    const out = await api.post("/v1/public/ping", { url: u, method: "GET" });
-    setRes(out.result);
-  });
-
-  return (
-    <div className="sheet mt-6 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-        <div>
-          <Label className="text-brand!">Instant Edge Benchmark</Label>
-          <p className="mt-0.5 text-[14px] font-[590] text-ink">Test any public URL or API endpoint right now — SSRF-guarded, zero signup required.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
-          <span className="text-muted">Try:</span>
-          {["cloudflare.com", "api.github.com", "example.com"].map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => run.run(`https://${preset}`)}
-              className="mono rounded-[6px] border border-line bg-grid px-2 py-0.5 text-ink-2 hover:border-brand/50 hover:text-ink"
-            >
-              {preset}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <form
-        className="flex flex-wrap gap-2.5 sm:flex-nowrap"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run.run(url);
-        }}
-      >
-        <input
-          className="field field-mono min-w-0 flex-1"
-          aria-label="URL or domain to test"
-          placeholder="https://api.yourcompany.com/health"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          spellCheck={false}
-          autoComplete="off"
-        />
-        <button className="btn shrink-0" disabled={run.busy || !url.trim()}>
-          <Icon d={I.play} />
-          {run.busy ? "Testing…" : "Check live"}
-        </button>
-      </form>
-
-      <Problem error={run.error} className="mt-3" />
-
-      {res && (
-        <div className="mt-4 rounded-[10px] border border-line bg-grid p-3.5 sm:p-4 rise" role="status">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Mark s={res.ok ? "up" : "down"} word={res.ok ? `HTTP ${res.status} · Healthy` : res.status ? `HTTP ${res.status}` : "Unreachable"} />
-              <Mono className="text-[13px] font-[640] text-ink">{ms(res.latency_ms)}</Mono>
-              {res.tls && <span className="pill-badge text-up">TLS Verified</span>}
-              {res.headers?.server && <Mono className="text-[12px] text-muted">server: {res.headers.server}</Mono>}
-            </div>
-            <a href="/signup" className="text-[13px] font-[620] text-brand hover:underline">
-              Watch every 30s across regions →
-            </a>
-          </div>
-          {res.error && <p className="mt-2 text-[13px] text-down">{res.error}</p>}
-          {res.timings && (
-            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 mono text-[12px] text-muted">
-              <span>DNS {res.timings.dns}ms</span>
-              <span>Connect {res.timings.connect}ms</span>
-              <span>TLS {res.timings.tls}ms</span>
-              <span>TTFB {res.timings.wait}ms</span>
-              <span>Transfer {res.timings.download}ms</span>
-            </div>
-          )}
-          {Object.keys(res.headers ?? {}).length > 0 && (
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {Object.entries(res.headers).map(([k, v]) => (
-                <span key={k} className="mono rounded bg-sheet px-2 py-0.5 text-[11px] text-ink-2 ring-1 ring-inset ring-line">
-                  {k}: {String(v).slice(0, 48)}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* ---------- Hero Live Outage Film ---------- */
 
 const REPLAY = [
-  ["10:03:41", "Paris · CDG", "Checkout API answered 503 in 1,204 ms.", "fail"],
-  ["10:03:52", "Atlanta · ATL", "Second region confirms 503. Quorum met.", "fail"],
-  ["10:04:03", "Frankfurt · FRA", "Third region confirms. False alarm ruled out.", "fail"],
-  ["10:04:12", "Attribution", "Flutterwave status degraded since 10:02 — likely upstream.", "cause"],
-  ["10:04:13", "Escalation", "Primary on-call paged once; deploy a1b2c3f correlated (6m prior).", "alert"],
-  ["10:04:14", "Status Seal", "Customer update drafted & ready for SHA-256 publication.", "told"],
+  ["10:03:41", "Paris", "The checkout API answered 503 in 1.2 seconds.", "fail"],
+  ["10:03:52", "Atlanta", "A second city sees the same 503. It's real.", "fail"],
+  ["10:04:03", "Frankfurt", "A third city agrees. Not a false alarm.", "fail"],
+  ["10:04:12", "Likely cause", "Flutterwave has been degraded since 10:02.", "cause"],
+  ["10:04:13", "On-call", "Ada is paged once. Deploy a1b2c3f went out 6 minutes before.", "alert"],
+  ["10:04:14", "Customers", "An update is drafted, ready to publish on the status page.", "told"],
 ];
 
 function ReplayConsole() {
-  const ref = useRef(null);
   const [step, setStep] = useState(0);
   const [runId, setRunId] = useState(0);
+  const [all, setAll] = useState(false);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -226,54 +131,54 @@ function ReplayConsole() {
     const next = () => {
       i += 1;
       setStep(i);
-      if (i < REPLAY.length) timer = setTimeout(next, 680);
+      if (i < REPLAY.length) timer = setTimeout(next, 700);
     };
-    timer = setTimeout(next, 280);
+    timer = setTimeout(next, 300);
     return () => clearTimeout(timer);
   }, [runId]);
 
+  const done = step >= REPLAY.length;
   return (
-    <div ref={ref} className="sheet overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-grid px-4 py-3 sm:px-5">
-        <span className="flex items-center gap-2.5 text-[13.5px] font-[640] text-ink">
-          <span className={`size-2 rounded-full ${step >= 1 && step < REPLAY.length ? "bg-down pulse" : "bg-up"}`} aria-hidden />
-          Checkout API · First-minute triage
+    <div className="sheet site-replay overflow-hidden">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <span className="flex items-center gap-2.5 text-[15px] font-[600] text-ink">
+          <span className={`size-2 rounded-full ${step >= 1 && !done ? "bg-down pulse" : "bg-up"}`} aria-hidden />
+          Checkout API, the first minute
         </span>
-        <div className="flex items-center gap-2">
-          <span className="label">33s capture</span>
-          {step >= REPLAY.length && (
-            <button type="button" onClick={() => setRunId((n) => n + 1)} className="mono rounded-[6px] border border-line-2 bg-sheet px-2 py-0.5 text-[11px] font-[600] text-ink-2 hover:text-ink">
-              Replay
-            </button>
-          )}
-        </div>
+        {done ? (
+          <button type="button" onClick={() => setRunId((n) => n + 1)} className="site-mini">
+            Play again
+          </button>
+        ) : (
+          <span className="text-[13px] text-muted">Playing…</span>
+        )}
       </div>
 
-      <div className="px-4 pt-3.5 sm:px-5">
-        <SampleTrace seed={11} out={step >= 1 ? [[0.84, 1, "down"]] : []} height={76} />
+      <div className="px-5 pt-4">
+        <SampleTrace seed={11} out={step >= 1 ? [[0.84, 1, "down"]] : []} height={72} />
       </div>
 
-      <ol className="mt-3 border-t border-line divide-y divide-line" aria-live="polite">
+      <ol className={`site-replay-list mt-3 border-t border-line divide-y divide-line ${all ? "all" : ""}`} aria-live="polite">
         {REPLAY.map(([at, who, what, kind], i) => {
           const shown = i < step;
           return (
-            <li
-              key={at}
-              className="grid grid-cols-[62px_minmax(0,1fr)] sm:grid-cols-[66px_104px_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-4 py-2.5 text-[12.5px] sm:px-5"
-            >
-              <Mono className="text-muted">{shown ? at : "—:—:—"}</Mono>
-              <span className={`font-[630] truncate ${!shown ? "text-muted" : kind === "fail" ? "text-down" : kind === "cause" ? "text-warn" : "text-brand"}`}>{who}</span>
-              <span className={`col-span-2 sm:col-span-1 ${shown ? "text-ink-2" : "text-muted"}`}>{shown ? what : "Awaiting probe telemetry…"}</span>
+            <li key={at} className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-4 px-5 py-3">
+              <Mono className={`text-[12.5px] ${shown ? "text-muted" : "text-line-2"}`}>{shown ? at.slice(3) : "–:–"}</Mono>
+              <div className="min-w-0">
+                <span className={`block text-[14px] font-[600] ${!shown ? "text-muted" : kind === "fail" ? "text-down" : kind === "cause" ? "text-warn" : "text-brand"}`}>{who}</span>
+                <span className={`block text-[14px] leading-[1.5] ${shown ? "text-ink-2" : "text-muted"}`}>{shown ? what : "Waiting…"}</span>
+              </div>
             </li>
           );
         })}
       </ol>
+      <button type="button" className="site-replay-more" onClick={() => setAll(!all)}>
+        {all ? "Show less" : "Show all 6 steps"}
+      </button>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-grid/60 px-4 py-2.5 text-[12px] sm:px-5">
-        <span className="text-muted">
-          {step >= REPLAY.length ? "All 5 outage questions answered before anyone opens a laptop." : "Correlating probes, dependencies, and deploys…"}
-        </span>
-        <Mark s={step >= REPLAY.length ? "up" : "slow"} word={step >= REPLAY.length ? "5 / 5 answered" : `${step} / ${REPLAY.length}`} />
+      <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3.5 text-[13.5px]">
+        <span className="text-ink-2">{done ? "Answered in 33 seconds. Nobody opened a laptop." : "Working it out…"}</span>
+        <Mark s={done ? "up" : "slow"} word={done ? "5 of 5" : `${Math.min(step, 5)} of 5`} />
       </div>
     </div>
   );
@@ -282,27 +187,94 @@ function ReplayConsole() {
 /* ---------- Landing Page ---------- */
 
 const QUESTIONS = [
-  ["Is it real?", "Every failure is verified from a second independent region before anyone is paged. Transient local packet loss never wakes an engineer at 3 a.m."],
-  ["Is it us, or them?", "Beacon polls the status feeds of your upstream providers (Paystack, Flutterwave, Cloudflare, Stripe) and flags upstream degradation automatically."],
-  ["What changed?", "CI/CD deploys, feature flags, DNS edits, and config changes are correlated against the exact minute latency spiked or checks failed."],
-  ["Who is affected?", "Pinpoints which regions, cities, and API journey steps are failing — never a vague “site is down” alert."],
-  ["Have customers been told?", "Drafts a plain-language customer notice from verified facts and seals every published update into a SHA-256 hash chain."],
+  ["Is it real?", "Every failure is checked again from a second city before anyone is woken. A blip in one place never pages an engineer at 3 a.m."],
+  ["Is it us, or them?", "Beacon watches the status of the services you depend on, like Paystack, Flutterwave, Cloudflare and Stripe, and tells you when the problem is theirs."],
+  ["What changed?", "Your recent deploys and config changes are lined up against the exact minute things went wrong."],
+  ["Who is affected?", "Beacon shows which cities and which steps of a user journey are failing, never a vague “site is down”."],
+  ["Have customers been told?", "It drafts a plain update from the facts, and every update on your status page is kept in a history nobody can rewrite."],
 ];
 
-function Tile({ eyebrow, title, text, children, className = "" }) {
+const PRESETS = ["cloudflare.com", "api.github.com", "example.com"];
+
+function InstantPingBar() {
+  const [url, setUrl] = useState("https://cloudflare.com");
+  const [res, setRes] = useState(null);
+  const run = useAction(async (target) => {
+    const u = (typeof target === "string" ? target : url).trim();
+    if (!u) return;
+    if (typeof target === "string") setUrl(u);
+    const out = await api.post("/v1/public/ping", { url: u, method: "GET" });
+    setRes(out.result);
+  });
+
   return (
-    <div className={`sheet card-link flex flex-col justify-between overflow-hidden p-5 sm:p-6 ${className}`}>
-      <div>
-        {eyebrow && <p className="label text-brand!">{eyebrow}</p>}
-        <h3 className="h-sub mt-1.5 text-[17.5px] text-ink">{title}</h3>
-        <p className="mt-2 max-w-[44ch] text-[13.8px] leading-[1.6] text-ink-2">{text}</p>
+    <div className="sheet site-try mt-5 p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <p className="text-[17px] font-[600] text-ink">Try it on any website, right now</p>
+        <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+          <span className="text-muted">Try</span>
+          {PRESETS.map((preset) => (
+            <button key={preset} type="button" onClick={() => run.run(`https://${preset}`)} className="site-mini">
+              {preset}
+            </button>
+          ))}
+        </div>
       </div>
-      {children && <div className="mt-5">{children}</div>}
+      <form
+        className="mt-4 flex flex-wrap gap-2.5 sm:flex-nowrap"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run.run(url);
+        }}
+      >
+        <input
+          className="field field-mono site-field min-w-0 flex-1"
+          aria-label="Website or API address to check"
+          placeholder="https://api.yourcompany.com/health"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          spellCheck={false}
+          autoComplete="off"
+        />
+        <button className="btn btn-lg shrink-0" disabled={run.busy || !url.trim()}>
+          <Icon d={I.play} />
+          {run.busy ? "Checking…" : "Check it"}
+        </button>
+      </form>
+      <Problem error={run.error} className="mt-3" />
+      {res && (
+        <div className="mt-4 rounded-[12px] border border-line bg-grid p-4 rise" role="status">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Mark s={res.ok ? "up" : "down"} word={res.ok ? `Up · HTTP ${res.status}` : res.status ? `HTTP ${res.status}` : "Unreachable"} />
+              <span className="text-[15px] font-[600] text-ink">{ms(res.latency_ms)}</span>
+              {res.tls && <span className="text-[13px] text-ink-2">Secure connection checked</span>}
+            </div>
+            <a href="/signup" className="text-[14px] font-[600] text-brand hover:underline">
+              Watch it from 6 regions →
+            </a>
+          </div>
+          {res.error && <p className="mt-2 text-[14px] text-down">{res.error}</p>}
+          {res.timings && (
+            <p className="mt-2.5 text-[13px] text-muted">
+              Lookup {res.timings.dns} ms · Connect {res.timings.connect} ms · Secure {res.timings.tls} ms · First byte {res.timings.wait} ms
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-const chip = "inline-flex items-center gap-1.5 rounded-[7px] bg-raise px-2.5 py-1 text-[12px] font-[550] text-ink-2 ring-1 ring-inset ring-line";
+function Feature({ title, text, children }) {
+  return (
+    <div className="sheet site-feature flex flex-col p-6">
+      <h3 className="h-sub text-[19px] text-ink">{title}</h3>
+      <p className="mt-2 text-[15px] leading-[1.6] text-ink-2">{text}</p>
+      <div className="mt-auto pt-6">{children}</div>
+    </div>
+  );
+}
 
 export function Home() {
   const live = useLoad("/v1/regions", { every: 60_000 });
@@ -316,131 +288,52 @@ export function Home() {
   }, []);
 
   return (
-    <div className="min-h-svh overflow-x-clip">
+    <div className="site min-h-svh overflow-x-clip">
       <SiteBar />
       <main>
-        {/* Executive Split Hero (Ajo-caliber hierarchy & immediate live demo access) */}
-        <section className="border-b border-line bg-sheet/50">
-          <div className="wrap grid items-center gap-10 py-10 md:py-16 lg:grid-cols-[1fr_1.08fr] lg:gap-12">
+        {/* 1. Hero: one promise, two buttons, and the product answering an outage live */}
+        <section className="border-b border-line">
+          <div className="wrap grid items-center gap-10 py-12 md:py-20 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
             <div>
-              <a href="/watcher" className="inline-flex min-h-8 items-center gap-2 rounded-full border border-line-2 bg-sheet px-3.5 py-1 text-[12.5px] font-[560] text-ink-2 transition-colors hover:border-brand/40 hover:text-ink">
-                <span className="size-2 rounded-full bg-up" aria-hidden />
-                <span>{regions.length ? `Checking live from ${regions.length} global regions` : "Multi-region quorum · SHA-256 sealed status"}</span>
-                <Icon d={I.arrow} className="size-3.5 text-muted" />
-              </a>
-
-              <h1 className="h-display mt-4 text-[30px] sm:text-[40px] lg:text-[46px]">
+              <h1 className="h-display site-h1">
                 Know the moment it breaks. <span className="text-brand">Answer the first minute.</span>
               </h1>
-
-              <p className="mt-4 max-w-[46ch] text-[14.5px] leading-[1.6] text-ink-2 md:text-[15.5px]">
-                Multi-region HTTP, API journey, TCP/TLS, DNS, and Sentry/Grafana checks — quorum-verified across 6 global regions with SHA-256 sealed status pages.
+              <p className="site-lead mt-5">
+                Beacon checks your website and APIs from 6 regions around the world, confirms a failure from a second city before anyone is woken, and tells you why it broke.
               </p>
-
-              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <a href="/signup" className="btn btn-lg">
-                  Start free workspace <Icon d={I.arrow} />
+                  Start free <Icon d={I.arrow} />
                 </a>
                 <a href="/demo" className="btn btn-line btn-lg">
-                  Live demo
+                  Try the live demo
                 </a>
               </div>
-              <p className="mt-2.5 text-[12px] text-muted">
-                Instant Kola Foods sandbox — no account required.
-              </p>
-
-              <dl className="mt-7 grid grid-cols-1 divide-y divide-line rounded-[10px] border border-line bg-sheet sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                <div className="px-4 py-3">
-                  <dt className="text-[13.5px] font-[640] text-ink">2+ region quorum</dt>
-                  <dd className="mt-0.5 text-[12.5px] text-muted">Zero single-node false alarms</dd>
-                </div>
-                <div className="px-4 py-3">
-                  <dt className="text-[13.5px] font-[640] text-ink">5 instant answers</dt>
-                  <dd className="mt-0.5 text-[12.5px] text-muted">Deploys &amp; providers correlated</dd>
-                </div>
-                <div className="px-4 py-3">
-                  <dt className="text-[13.5px] font-[640] text-ink">SHA-256 sealed</dt>
-                  <dd className="mt-0.5 text-[12.5px] text-muted">Verified in any browser</dd>
-                </div>
-              </dl>
+              <p className="mt-3 text-[13.5px] text-muted">The demo opens a sample company. No account needed.</p>
             </div>
-
-            <div>
-              <ReplayConsole />
-            </div>
+            <ReplayConsole />
           </div>
         </section>
 
-        {/* Live Global Checker Telemetry */}
-        <section className="border-b border-line py-16 lg:py-22">
-          <div className="wrap">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <Label className="text-brand!">Global Probe Telemetry</Label>
-                <h2 className="h-title mt-2 text-[28px] md:text-[34px]">Every check names the exact city it ran in.</h2>
-              </div>
-              <a href="/watcher" className="btn btn-line btn-sm">Inspect live checkers <Icon d={I.arrow} /></a>
-            </div>
-
-            <div className="sheet mt-7 overflow-hidden p-4 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
-                <span className="flex items-center gap-2 text-[13.5px] font-[620] text-ink">
-                  <span className="size-2 rounded-full bg-signal" aria-hidden />
-                  Live regional probes
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {regions.length > 0 ? (
-                    regions.map((r) => (
-                      <span key={r.region} className="mono rounded-[6px] bg-raise px-2.5 py-1 text-[11.5px] text-ink-2 ring-1 ring-inset ring-line">
-                        {regionName(r.region)}{r.colo ? ` · ${city(r.colo)}` : ""}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="mono text-[12px] text-muted">Connecting to probe telemetry…</span>
-                  )}
-                </div>
-              </div>
-              <div className="rounded-[10px] border border-line bg-grid p-2 sm:p-4">
-                <LiveWorld regions={regions} />
-              </div>
-              {totalChecksHour > 0 && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
-                  <span>Real-time distributed verification across Cloudflare regional Durable Objects.</span>
-                  <span className="mono font-[620] text-ink">{num(totalChecksHour)} checks executed in the last hour</span>
-                </div>
-              )}
-            </div>
-
-            <InstantPingBar />
-          </div>
-        </section>
-
-        {/* Five Questions of the First Minute */}
-        <section id="how" className="border-b border-line bg-sheet/40 py-18 lg:py-24">
-          <div className="wrap grid gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+        {/* 2. The five answers, once */}
+        <section id="how" className="site-sec border-b border-line">
+          <div className="wrap grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-16">
             <div className="lg:sticky lg:top-24">
-              <Label className="text-brand!">The First Minute</Label>
-              <h2 className="h-title mt-2.5 text-[28px] md:text-[36px]">
-                Every uptime tool says “502 Bad Gateway”. Beacon answers the next five questions.
-              </h2>
-              <p className="mt-4 max-w-[44ch] text-[15px] leading-[1.65] text-ink-2">
-                When an alert fires, responders waste the first ten minutes opening five tabs: region checks, cloud status pages, GitHub deploys, Slack threads, and customer support. Beacon assembles all five into the incident the second it opens.
+              <h2 className="h-title site-h2">Most tools say “502 Bad Gateway”. Beacon answers the next five questions.</h2>
+              <p className="site-body mt-4">
+                When an alert fires, people lose the first ten minutes opening five tabs. Beacon puts all five answers in the incident the second it opens.
               </p>
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                <a href="/demo" className="btn">Inspect a real incident in Demo <Icon d={I.arrow} /></a>
-                <a href="/s/kola-foods" className="btn btn-line">View Kola Foods status</a>
-              </div>
+              <a href="/demo" className="btn btn-line btn-lg mt-6">
+                See a real incident <Icon d={I.arrow} />
+              </a>
             </div>
-
-            <ol className="grid gap-3.5">
+            <ol className="sheet site-answers">
               {QUESTIONS.map(([q, a], i) => (
-                <li key={q} className="sheet grid grid-cols-[38px_minmax(0,1fr)] gap-4 p-5">
-                  <span className="mono grid size-9 place-items-center rounded-[8px] bg-[var(--brand-tint)] text-[12.5px] font-[700] text-brand ring-1 ring-inset ring-[var(--brand-line)]">
-                    0{i + 1}
-                  </span>
+                <li key={q}>
+                  <span className="site-num" aria-hidden>{i + 1}</span>
                   <div>
-                    <h3 className="text-[16px] font-[640] text-ink">{q}</h3>
-                    <p className="mt-1 text-[14px] leading-[1.6] text-ink-2">{a}</p>
+                    <h3 className="text-[17px] font-[600] text-ink">{q}</h3>
+                    <p className="mt-1.5 text-[15px] leading-[1.6] text-ink-2">{a}</p>
                   </div>
                 </li>
               ))}
@@ -448,116 +341,97 @@ export function Home() {
           </div>
         </section>
 
-        {/* Complete Capability Grid (Zero Soon Stubs) */}
-        <section id="features" className="border-b border-line py-18 lg:py-24">
+        {/* 3. Live cities, and try it yourself */}
+        <section className="site-sec border-b border-line bg-sheet/40">
           <div className="wrap">
-            <Label className="text-brand!">Complete Reliability Suite</Label>
-            <h2 className="h-title mt-2.5 max-w-[20em] text-[28px] md:text-[36px]">
-              Synthetic journeys, DNS &amp; TLS watch, on-call rotas, and tamper-evident status pages in one calm workspace.
-            </h2>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="h-title site-h2">Checked from around the world, right now.</h2>
+                <p className="site-body mt-3">Six regions, and every check says which city it really ran in, so you always know where something failed.</p>
+              </div>
+              <a href="/watcher" className="btn btn-line btn-lg">See the live checkers <Icon d={I.arrow} /></a>
+            </div>
+            <div className="sheet mt-8 overflow-hidden p-4 sm:p-6">
+              <div className="rounded-[12px] border border-line bg-grid p-2 sm:p-4">
+                <LiveWorld regions={regions} />
+              </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[14px] text-ink-2">
+                <span>{regions.length ? regions.map((r) => (r.colo ? city(r.colo) : regionName(r.region))).filter((v, i, a) => a.indexOf(v) === i).join(" · ") : "Connecting to the checkers…"}</span>
+                {totalChecksHour > 0 && <span className="font-[600] text-ink">{num(totalChecksHour)} checks in the last hour</span>}
+              </div>
+            </div>
+            <InstantPingBar />
+          </div>
+        </section>
 
-            <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <Tile
-                eyebrow="Synthetic Flows & GitOps"
-                title="API journeys, cURL & OpenAPI sync"
-                text="Paste any curl command or OpenAPI 3.x spec, extract $.data.token, expand {{$uuid}} dynamic vars, and assert JSONPath, headers, and regexes."
+        {/* 4. Three things Beacon does, not six */}
+        <section id="features" className="site-sec border-b border-line">
+          <div className="wrap">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="h-title site-h2 max-w-[20ch]">Everything you need when something breaks.</h2>
+              <a href="/pricing" className="btn btn-line btn-lg">Compare plans <Icon d={I.arrow} /></a>
+            </div>
+            <div className="mt-9 grid gap-4 md:grid-cols-3">
+              <Feature
+                title="Checks that act like your users"
+                text="Websites, multi-step API journeys, databases, DNS, certificates and scheduled jobs, as often as every 30 seconds."
               >
-                <div className="grid gap-1.5 text-[12.5px]">
-                  {[["1. POST /login", "200 · kept token"], ["2. GET /orders", "200 · $.ok == true"], ["3. GET /orders/{{order_id}}", "200 · 142 ms"]].map(([stepName, res]) => (
-                    <div key={stepName} className="flex items-center justify-between rounded-[8px] border border-line bg-grid px-3 py-2">
-                      <Mono className="text-ink">{stepName}</Mono>
-                      <span className="mono text-[11.5px] text-up">{res}</span>
+                <div className="grid gap-1.5">
+                  {[["POST /login", "200"], ["GET /orders", "200"], ["GET /orders/42", "142 ms"]].map(([s, r]) => (
+                    <div key={s} className="flex items-center justify-between rounded-[10px] border border-line bg-grid px-3.5 py-2.5 text-[13.5px]">
+                      <Mono className="text-[12.5px] text-ink">{s}</Mono>
+                      <span className="font-[600] text-up">{r}</span>
                     </div>
                   ))}
                 </div>
-              </Tile>
-
-              <Tile
-                eyebrow="Layer-4, DNS & Inbound"
-                title="TCP/TLS ports, DNS & Sentry webhooks"
-                text="Probe PostgreSQL (5432), Redis (6379), and custom TCP/TLS sockets across 6 continents, verify DNS-over-HTTPS, or ingest Sentry, Grafana & GitHub alerts."
+              </Feature>
+              <Feature
+                title="The right person, once"
+                text="On-call rotas that page one person, then the next if nobody answers, by email, Slack, Discord, Telegram or webhook."
               >
-                <div className="flex flex-wrap gap-1.5">
-                  {["TCP / TLS Sockets", "DNS A · AAAA · MX · TXT", "Sentry & Grafana In", "TLS & RDAP Expiry", "Cron Heartbeats"].map((c) => (
-                    <span key={c} className={chip}>{c}</span>
-                  ))}
-                </div>
-              </Tile>
-
-              <Tile
-                eyebrow="Incident Response & SRE"
-                title="On-call rotas, .ics & SRE error budgets"
-                text="Sync rotas into Google or Apple Calendar (.ics), halt escalation with 1-tap signed links, and track 30-day Google SRE multi-window burn rates."
-              >
-                <div className="grid gap-1.5 text-[12.5px]">
-                  {[["0m", "Primary SRE Rota", "up", "Acked"], ["5m", "Platform Lead", "muted", "Halted"]].map(([m, who, s, w]) => (
-                    <div key={m} className="flex items-center justify-between rounded-[8px] border border-line bg-grid px-3 py-2">
-                      <span><Mono className="text-muted">{m}</Mono> · {who}</span>
-                      <Mark s={s === "up" ? "up" : "waiting"} word={w} />
+                <div className="grid gap-1.5">
+                  {[["Now", "Ada, on call", "up", "Answered"], ["5 min", "Platform lead", "waiting", "Not needed"]].map(([m, who, s, w]) => (
+                    <div key={m} className="flex items-center justify-between rounded-[10px] border border-line bg-grid px-3.5 py-2.5 text-[13.5px]">
+                      <span className="text-ink"><span className="text-muted">{m}</span> · {who}</span>
+                      <Mark s={s} word={w} />
                     </div>
                   ))}
                 </div>
-              </Tile>
-
-              <Tile
-                eyebrow="Root-Cause Context"
-                title="Deploy & provider correlation"
-                text="Pipe deploys from GitHub Actions with a single curl call and link upstream status pages. Incidents surface recent changes and upstream outages side by side."
+              </Feature>
+              <Feature
+                title="A status page people trust"
+                text="Your customers see what's working and what isn't, and every update is kept in a history nobody can quietly rewrite."
               >
-                <div className="rounded-[8px] border border-down/30 bg-down/[0.06] px-3.5 py-2.5 text-[12.5px]">
-                  <div className="flex justify-between font-[620] text-ink"><span>Deploy a8f31c2</span><Mono className="text-muted">6m before</Mono></div>
-                  <p className="mt-0.5 text-ink-2">checkout: adjust gateway retry timeout</p>
-                </div>
-              </Tile>
-
-              <Tile
-                eyebrow="Alert Delivery"
-                title="5 native channels, delivered once"
-                text="Transactional outbox fan-out with exponential backoff across Email, Slack, Discord, Telegram, and HMAC-SHA256 signed webhooks — zero duplicate alerts."
-              >
-                <div className="flex flex-wrap gap-1.5">
-                  {["Email", "Slack", "Discord", "Telegram", "Signed Webhooks"].map((c) => (
-                    <span key={c} className={chip}>{c}</span>
-                  ))}
-                </div>
-              </Tile>
-
-              <Tile
-                eyebrow="Cryptographic Trust"
-                title="Status history nobody can rewrite"
-                text="Every incident opening, customer update, maintenance window, and postmortem is SHA-256 hash-chained and independently verifiable inside any customer's browser."
-              >
-                <div className="rounded-[8px] border border-line bg-grid px-3.5 py-2.5">
-                  <div className="flex items-center justify-between text-[12.5px] font-[620]">
+                <a href="/s/kola-foods" className="block rounded-[10px] border border-line bg-grid px-3.5 py-3 transition-colors hover:border-brand/40">
+                  <div className="flex items-center justify-between text-[13.5px] font-[600] text-ink">
                     <span>Kola Foods status</span>
-                    <span className="mono text-[11px] text-up">Sealed · verified</span>
+                    <span className="text-brand">Open →</span>
                   </div>
-                  <div className="mt-2 flex h-4 gap-[2px]">
+                  <div className="mt-2.5 flex h-5 gap-[2px]">
                     {Array.from({ length: 36 }, (_, d) => (
                       <span key={d} className={`grow rounded-[2px] ${d === 29 ? "bg-down" : d === 14 ? "bg-warn-mark" : "bg-up"}`} />
                     ))}
                   </div>
-                </div>
-              </Tile>
+                </a>
+              </Feature>
             </div>
           </div>
         </section>
 
-        {/* Closing Executive Callout */}
-        <section className="py-16 lg:py-22">
+        {/* 5. Closing */}
+        <section className="site-sec">
           <div className="wrap">
-            <div className="night-island rounded-[18px] px-6 py-12 text-center md:px-14 md:py-16">
-              <p className="label text-[#93c5fd]!">Ready in 60 seconds</p>
-              <h2 className="h-title mx-auto mt-2.5 max-w-[18em] text-[28px] text-white md:text-[38px]">
-                Know before your customers do — with the evidence already attached.
+            <div className="night-island rounded-[20px] px-6 py-14 text-center md:px-14 md:py-18">
+              <h2 className="h-title site-h2 mx-auto max-w-[18em] text-white">
+                Know before your customers do, with the answers already there.
               </h2>
-              <p className="mx-auto mt-3.5 max-w-[42ch] text-[15px] text-slate-300">
-                Create your workspace in under a minute, or jump straight into the live Kola Foods workspace with zero sign-up.
+              <p className="mx-auto mt-4 max-w-[44ch] text-[16px] leading-[1.6] text-slate-300">
+                Set up your first check in a minute, or open the live demo without signing up.
               </p>
-              <div className="mt-7 flex flex-wrap justify-center gap-3">
-                <a href="/signup" className="btn btn-lg">Start free workspace <Icon d={I.arrow} /></a>
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <a href="/signup" className="btn btn-lg">Start free <Icon d={I.arrow} /></a>
                 <a href="/demo" className="btn btn-line btn-lg border-slate-600! bg-slate-800/80! text-white! hover:bg-slate-700!">
-                  Explore live demo
+                  Try the live demo
                 </a>
               </div>
             </div>

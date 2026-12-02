@@ -45,21 +45,23 @@ export function Team() {
   return (
     <App active="/settings/team" hub="settings" title="Team & Access" lead="Manage workspace members, roles, and pending invitations.">
       {list.data ? (
-        <div className="sheet scroll-x px-5 py-2">
-          <table className="stack w-full min-w-[620px] text-[14px]">
+        <div className="sheet overflow-hidden scroll-x">
+          <table className="data-table stack min-w-[600px]">
             <thead>
-              <tr className="text-left">
-                {["Person", "Email", "Role"].map((h) => <th key={h} className="label py-3 pr-4 font-normal">{h}</th>)}
+              <tr>
+                <th>Member</th>
+                <th>Email</th>
+                <th>Role</th>
               </tr>
             </thead>
             <tbody>
               {list.data.members.map((p) => (
-                <tr key={p.id} className="border-t border-line">
-                  <td data-label="Person" className="py-3 pr-4 font-[600] text-ink">{p.name}{p.id === me.id && <span className="font-normal text-muted"> · you</span>}</td>
-                  <td data-label="Email" className="py-3 pr-4 text-ink-2 break-all">{p.email}</td>
-                  <td data-label="Role" className="py-3 pr-4">
+                <tr key={p.id}>
+                  <td data-label="Member" className="font-[580] text-ink">{p.name}{p.id === me.id && <span className="font-normal text-muted"> · you</span>}</td>
+                  <td data-label="Email" className="text-ink-2 break-all">{p.email}</td>
+                  <td data-label="Role">
                     {can("admin") && p.role !== "owner" && p.id !== me.id ? (
-                      <select className="field min-h-[32px]! w-auto py-1!" value={p.role} aria-label={`Role of ${p.name}`} onChange={(e) => invite.run(p.email, e.target.value)}>
+                      <select className="field min-h-[30px]! w-auto py-1!" value={p.role} aria-label={`Role of ${p.name}`} onChange={(e) => invite.run(p.email, e.target.value)}>
                         {ROLES.slice(1).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                       </select>
                     ) : (
@@ -242,15 +244,15 @@ export function Audit() {
       active="/settings/audit"
       hub="settings"
       title="Sealed Audit Chain"
-      lead={`Tamper-evident SHA-256 ledger for ${org.name}: every incident, escalation, acknowledgement, maintenance window, customer update, and postmortem.`}
+      lead={`Tamper-evident SHA-256 ledger for ${org.name} across incidents, escalations, and customer updates.`}
       actions={
         entries.length > 0 && (
           <>
-            <button type="button" className="btn btn-line" onClick={() => download("sealed-history.csv", csv([["seq", "at", "kind", "body", "hash"], ...entries.map((e) => [e.seq, e.at, e.kind, JSON.stringify(e.body), e.hash])]))}>
+            <button type="button" className="btn btn-line btn-sm" onClick={() => download("sealed-history.csv", csv([["seq", "at", "kind", "body", "hash"], ...entries.map((e) => [e.seq, e.at, e.kind, JSON.stringify(e.body), e.hash])]))}>
               <Icon d={I.down} />Export CSV
             </button>
-            <button type="button" className="btn" onClick={run} disabled={state && !state.done}>
-              {state && !state.done ? `Checking ${state.n}…` : "Verify in my browser"}
+            <button type="button" className="btn btn-sm" onClick={run} disabled={state && !state.done}>
+              {state && !state.done ? `Checking ${state.n}…` : "Verify in browser"}
             </button>
           </>
         )
@@ -267,16 +269,28 @@ export function Audit() {
       )}
 
       {seal.data ? (
-        <ol className="sheet divide-y divide-line px-5">
-          {[...entries].reverse().map((e) => (
-            <li key={e.seq} className="grid gap-x-6 gap-y-1 py-3.5 md:grid-cols-[150px_64px_minmax(0,1fr)_165px] md:items-center">
-              <Mono className="text-muted">{when(e.at)}</Mono>
-              <Mono className="font-[620] text-brand">#{e.seq}</Mono>
-              <span className="text-[14px] text-ink break-words">{sealWords(e)}</span>
-              <Mono className="text-muted text-[11.5px] md:text-right">{shortHash(e.hash)}</Mono>
-            </li>
-          ))}
-        </ol>
+        <div className="sheet overflow-hidden scroll-x">
+          <table className="data-table stack min-w-[680px]">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Entry</th>
+                <th>Sealed event</th>
+                <th className="num-col">SHA-256 hash</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...entries].reverse().map((e) => (
+                <tr key={e.seq}>
+                  <td data-label="Timestamp" className="whitespace-nowrap"><Mono className="text-muted">{when(e.at)}</Mono></td>
+                  <td data-label="Entry" className="whitespace-nowrap"><Mono className="font-[600] text-brand">#{e.seq}</Mono></td>
+                  <td data-label="Sealed event" data-wide="true" className="text-ink break-words">{sealWords(e)}</td>
+                  <td data-label="SHA-256 hash" className="num-col whitespace-nowrap"><Mono className="text-muted">{shortHash(e.hash)}</Mono></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : seal.error ? <Problem error={seal.error} /> : <Loading rows={4} />}
     </App>
   );

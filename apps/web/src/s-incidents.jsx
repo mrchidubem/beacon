@@ -58,27 +58,30 @@ export function Incidents() {
       {!incidentsReady ? (
         <Loading rows={4} className="mt-4" />
       ) : shown.length ? (
-        <div className="scroll-x sheet mt-4 px-5 py-2">
-          <table className="stack w-full min-w-[820px] text-[14px]">
+        <div className="scroll-x sheet mt-4 overflow-hidden">
+          <table className="data-table stack min-w-[800px]">
             <thead>
-              <tr className="text-left">
-                {["State", "Incident", "Opened", "Answered in", "Lasted", "Likely cause"].map((h) => (
-                  <th key={h} className="label py-3 pr-4 font-normal">{h}</th>
-                ))}
+              <tr>
+                <th>State</th>
+                <th>Incident</th>
+                <th>Opened</th>
+                <th className="num-col">Acked in</th>
+                <th className="num-col">Duration</th>
+                <th>Likely cause</th>
               </tr>
             </thead>
             <tbody>
               {shown.map((x) => (
-                <tr key={x.id} className="border-t border-line hover:bg-raise/50">
-                  <td data-label="State" className="py-3 pr-4"><Mark s={x.status} /></td>
-                  <td data-label="Incident" className="py-3 pr-4">
-                    <a href={`${base}/incidents/${x.number}`} className="font-[610] text-ink hover:text-brand hover:underline">{x.title}</a>
+                <tr key={x.id}>
+                  <td data-label="State" className="whitespace-nowrap"><Mark s={x.status} /></td>
+                  <td data-label="Incident">
+                    <a href={`${base}/incidents/${x.number}`} className="font-[580] text-ink hover:text-brand hover:underline">{x.title}</a>
                     <Mono className="block text-muted">INC-{x.number} · {x.monitor_name}</Mono>
                   </td>
-                  <td data-label="Opened" className="py-3 pr-4 text-ink-2">{when(x.opened_at)}</td>
-                  <td data-label="Answered in" className="py-3 pr-4"><Mono>{x.acknowledged_at ? dur(new Date(x.acknowledged_at) - new Date(x.opened_at)) : "—"}</Mono></td>
-                  <td data-label="Lasted" className="py-3 pr-4"><Mono>{dur(lasted(x))}{x.status === "open" ? " so far" : ""}</Mono></td>
-                  <td data-label="Likely cause" className="py-3 pr-4 text-ink-2">{x.cause?.name ?? "—"}</td>
+                  <td data-label="Opened" className="whitespace-nowrap text-ink-2">{when(x.opened_at)}</td>
+                  <td data-label="Acked in" className="num-col whitespace-nowrap"><Mono>{x.acknowledged_at ? dur(new Date(x.acknowledged_at) - new Date(x.opened_at)) : "—"}</Mono></td>
+                  <td data-label="Duration" className="num-col whitespace-nowrap"><Mono>{dur(lasted(x))}{x.status === "open" ? " so far" : ""}</Mono></td>
+                  <td data-label="Likely cause" className="text-ink-2">{x.cause?.name ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -465,25 +468,29 @@ export function Deliveries() {
       />
       {list.data ? (
         rows.length ? (
-          <div className="scroll-x sheet mt-6 px-5 py-2">
-            <table className="stack w-full min-w-[860px] text-[13.5px]">
+          <div className="scroll-x sheet mt-5 overflow-hidden">
+            <table className="data-table stack min-w-[840px]">
               <thead>
-                <tr className="text-left">
-                  {["Sent", "Recipient", "Channel", "Event", "Attempts", "Status", "Details"].map((h) => (
-                    <th key={h} className="label py-3 pr-4 font-normal">{h}</th>
-                  ))}
+                <tr>
+                  <th>Sent</th>
+                  <th>Recipient</th>
+                  <th>Channel</th>
+                  <th>Event</th>
+                  <th className="num-col">Attempts</th>
+                  <th>Status</th>
+                  <th>Details</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((d) => (
-                  <tr key={d.id} className="border-t border-line">
-                    <td data-label="Sent" className="py-3 pr-4"><Mono className="text-muted">{d.sent_at ? when(d.sent_at) : "—"}</Mono></td>
-                    <td data-label="Recipient" className="py-3 pr-4 font-[580] break-all">{d.person ?? d.target}</td>
-                    <td data-label="Channel" className="py-3 pr-4 text-ink-2">{KIND[d.kind] ?? d.kind}</td>
-                    <td data-label="Event" className="py-3 pr-4"><Mono>{d.event}</Mono> <a href={`${base}/incidents/${d.incident}`} className="text-[12.5px] font-[580] text-brand underline">INC-{d.incident}</a></td>
-                    <td data-label="Attempts" className="py-3 pr-4"><Mono>{d.attempt}</Mono></td>
-                    <td data-label="Status" className="py-3 pr-4"><Mark s={d.status === "sent" ? "up" : d.status === "failed" ? "down" : "waiting"} word={d.status === "sent" ? "Delivered" : d.status === "failed" ? "Not delivered" : "Retrying"} /></td>
-                    <td data-label="Details" data-wide="true" className="py-3 pr-4 text-ink-2 break-words">{d.last_error ?? "—"}</td>
+                  <tr key={d.id}>
+                    <td data-label="Sent"><Mono className="text-muted">{d.sent_at ? when(d.sent_at) : "—"}</Mono></td>
+                    <td data-label="Recipient" className="font-[560] break-all">{d.person ?? d.target}</td>
+                    <td data-label="Channel" className="text-ink-2">{KIND[d.kind] ?? d.kind}</td>
+                    <td data-label="Event"><Mono>{d.event}</Mono> <a href={`${base}/incidents/${d.incident}`} className="text-[12px] font-[560] text-brand underline">INC-{d.incident}</a></td>
+                    <td data-label="Attempts" className="num-col"><Mono>{d.attempt}</Mono></td>
+                    <td data-label="Status"><Mark s={d.status === "sent" ? "up" : d.status === "failed" ? "down" : "waiting"} word={d.status === "sent" ? "Delivered" : d.status === "failed" ? "Not delivered" : "Retrying"} /></td>
+                    <td data-label="Details" data-wide="true" className="text-muted break-words">{d.last_error ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>

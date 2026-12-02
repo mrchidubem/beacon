@@ -274,25 +274,37 @@ export function HeartbeatsPage() {
       {!mons.data ? (
         mons.error ? <Problem error={mons.error} /> : <Loading rows={3} />
       ) : beats.length ? (
-        <div className="sheet divide-y divide-line px-5 py-1">
-          {beats.map((m) => {
-            const late = m.state === "down" && !m.paused;
-            const isIn = !!m.inbound;
-            return (
-              <a key={m.id} href={`${base}/monitors/${m.id}`} className="grid gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[minmax(0,1fr)_210px_160px_120px] sm:items-center hover:bg-raise/40">
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-[15px] font-[610] text-ink">{m.name}</span>
-                    <span className="mono rounded bg-raise px-1.5 py-0.5 text-[10px] font-[600] text-muted">{isIn ? (PROVIDER_LABEL[m.inbound.provider] ?? "Webhook") : "Cron"}</span>
-                  </span>
-                  {m.component && <span className="text-[12.5px] text-muted">{m.component}</span>}
-                </span>
-                <span className="text-[13.5px] text-ink-2">{isIn ? `Inbound ${PROVIDER_LABEL[m.inbound.provider] ?? "webhook"}` : `every ${every(m.interval_seconds)}, ${dur(m.grace_seconds * 1000)} grace`}</span>
-                <Mono className="text-muted">{m.last_ping_at ? `${isIn ? "event" : "in"} ${ago(m.last_ping_at)}` : isIn ? "listening" : "never checked in"}</Mono>
-                <span className="sm:justify-self-end"><Mark s={m.paused ? "paused" : late ? "down" : m.state === "up" || isIn ? "up" : "waiting"} word={m.paused ? "Paused" : late ? (isIn ? "Firing" : "Late") : isIn ? "Listening" : m.state === "up" ? "On time" : "Waiting"} /></span>
-              </a>
-            );
-          })}
+        <div className="sheet overflow-hidden scroll-x">
+          <table className="data-table stack min-w-[660px]">
+            <thead>
+              <tr>
+                <th>Monitor</th>
+                <th>Cadence</th>
+                <th>Last signal</th>
+                <th className="num-col">State</th>
+              </tr>
+            </thead>
+            <tbody>
+              {beats.map((m) => {
+                const late = m.state === "down" && !m.paused;
+                const isIn = !!m.inbound;
+                return (
+                  <tr key={m.id}>
+                    <td data-label="Monitor">
+                      <a href={`${base}/monitors/${m.id}`} className="inline-flex items-center gap-2 font-[580] text-ink hover:text-brand hover:underline">
+                        <span>{m.name}</span>
+                        <span className="mono rounded bg-raise px-1.5 py-0.5 text-[10px] font-[550] text-muted">{isIn ? (PROVIDER_LABEL[m.inbound.provider] ?? "Webhook") : "Cron"}</span>
+                      </a>
+                      {m.component && <span className="block text-[11.5px] text-muted">{m.component}</span>}
+                    </td>
+                    <td data-label="Cadence" className="text-ink-2">{isIn ? `Inbound ${PROVIDER_LABEL[m.inbound.provider] ?? "webhook"}` : `Every ${every(m.interval_seconds)} · ${dur(m.grace_seconds * 1000)} grace`}</td>
+                    <td data-label="Last signal"><Mono className="text-muted">{m.last_ping_at ? `${isIn ? "event" : "in"} ${ago(m.last_ping_at)}` : isIn ? "listening" : "never"}</Mono></td>
+                    <td data-label="State" className="num-col"><Mark s={m.paused ? "paused" : late ? "down" : m.state === "up" || isIn ? "up" : "waiting"} word={m.paused ? "Paused" : late ? (isIn ? "Firing" : "Late") : isIn ? "Listening" : m.state === "up" ? "On time" : "Waiting"} /></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       ) : (
         <Empty
@@ -654,35 +666,38 @@ export function ReportsPage() {
 
           <Block title="Promised against delivered" aside={`target ${d.sla_target}% uptime`} className="mt-6">
             {d.components.length ? (
-              <div className="scroll-x">
-                <table className="stack w-full min-w-[640px] text-[14px]">
+              <div className="mt-3 overflow-hidden rounded-[9px] border border-line scroll-x">
+                <table className="data-table stack min-w-[640px]">
                   <thead>
-                    <tr className="text-left">
-                      {["Component", "Uptime", "Range (95–100%)", "Down for", "Incidents", "SLA"].map((h) => (
-                        <th key={h} className="label py-3 pr-4 font-normal">{h}</th>
-                      ))}
+                    <tr>
+                      <th>Component</th>
+                      <th className="num-col">Uptime</th>
+                      <th>Range (95–100%)</th>
+                      <th className="num-col">Down for</th>
+                      <th className="num-col">Incidents</th>
+                      <th className="num-col">SLA</th>
                     </tr>
                   </thead>
                   <tbody>
                     {d.components.map((c) => (
-                      <tr key={c.name} className="border-t border-line">
-                        <td data-label="Component" className="py-3 pr-4 font-[600] text-ink">{c.name}</td>
-                        <td data-label="Uptime" className={`py-3 pr-4 mono ${c.met === false ? "text-down" : "text-ink"}`}>{c.uptime == null ? "—" : `${c.uptime.toFixed(3)}%`}</td>
-                        <td data-wide="true" className="py-3 pr-4 w-[32%]">
+                      <tr key={c.name}>
+                        <td data-label="Component" className="font-[580] text-ink">{c.name}</td>
+                        <td data-label="Uptime" className={`num-col mono ${c.met === false ? "text-down" : "text-ink"}`}>{c.uptime == null ? "—" : `${c.uptime.toFixed(3)}%`}</td>
+                        <td data-wide="true" className="w-[30%]">
                           <span className="relative block h-2 rounded-full bg-raise">
                             <span className={`absolute inset-y-0 left-0 rounded-full ${c.met === false ? "bg-down" : "bg-up"}`} style={{ width: `${c.uptime == null ? 0 : Math.max(3, Math.min(100, (c.uptime - 95) * 20))}%` }} />
                             <span className="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: `${Math.max(0, Math.min(100, (d.sla_target - 95) * 20))}%` }} title={`${d.sla_target}% target`} />
                           </span>
                         </td>
-                        <td data-label="Down for" className="py-3 pr-4 mono text-ink-2">{c.down_minutes ? dur(c.down_minutes * 60_000) : "0"}</td>
-                        <td data-label="Incidents" className="py-3 pr-4 mono">{c.incidents}</td>
-                        <td data-label="SLA" className="py-3 pr-4">{c.met == null ? <span className="text-muted">no checks</span> : <Mark s={c.met ? "up" : "down"} word={c.met ? "Kept" : "Missed"} />}</td>
+                        <td data-label="Down for" className="num-col mono text-ink-2">{c.down_minutes ? dur(c.down_minutes * 60_000) : "0"}</td>
+                        <td data-label="Incidents" className="num-col mono">{c.incidents}</td>
+                        <td data-label="SLA" className="num-col">{c.met == null ? <span className="text-muted">no checks</span> : <Mark s={c.met ? "up" : "down"} word={c.met ? "Kept" : "Missed"} />}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            ) : <p className="pt-3 text-[14px] text-muted">No checks recorded in this period.</p>}
+            ) : <p className="pt-3 text-[13.5px] text-muted">No checks recorded in this period.</p>}
             <p className="mt-3 text-[12.5px] text-muted">Vertical marker indicates your {d.sla_target}% SLA target across a 95%–100% scale.</p>
           </Block>
 

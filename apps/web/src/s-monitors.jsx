@@ -121,12 +121,29 @@ function BoardMap({ open }) {
 }
 
 function shortTarget(m) {
-  if (m.dns) return `${m.dns.host} (${m.dns.record_type})`;
+  if (m.dns) return `${m.dns.host} · ${m.dns.record_type}`;
   if (m.tcp) return `${m.tcp.host}:${m.tcp.port}`;
   if (m.inbound) return `${m.inbound.provider === "sentry" ? "Sentry" : m.inbound.provider} push webhook`;
   if (m.kind === "heartbeat") return `Every ${every(m.interval_seconds)}`;
-  if (m.kind === "tls" || m.kind === "domain") return m.url;
-  return `${m.method ?? "GET"} ${m.url}`;
+  const clean = String(m.url ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "");
+  if (m.kind === "tls" || m.kind === "domain") return clean;
+  return `${m.method ?? "GET"} ${clean}`;
+}
+
+const MONITOR_GRID = "md:grid-cols-[72px_96px_minmax(188px,1.75fr)_minmax(112px,1fr)_66px_58px_50px]";
+
+function MonitorTableHeader() {
+  return (
+    <div className={`hidden md:grid ${MONITOR_GRID} items-center gap-x-3.5 border-b border-line bg-[var(--table-head-bg)] px-4 py-2`}>
+      <Label>State</Label>
+      <Label>Service</Label>
+      <Label>Monitor</Label>
+      <Label>24h latency</Label>
+      <Label className="text-right">30d</Label>
+      <Label className="text-right">p95</Label>
+      <Label className="text-right">Every</Label>
+    </div>
+  );
 }
 
 function MonitorRow({ m, open }) {
@@ -136,23 +153,28 @@ function MonitorRow({ m, open }) {
   return (
     <a
       href={`${base}/monitors/${m.id}`}
-      className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-line px-3 py-3 last:border-b-0 md:grid-cols-[80px_minmax(210px,1.7fr)_minmax(130px,1fr)_68px_68px_54px] rounded-[7px] transition-colors hover:bg-raise/60"
+      className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-b border-line px-4 py-2.5 last:border-b-0 ${MONITOR_GRID} transition-colors hover:bg-[var(--table-hover-bg)]`}
     >
       <span className="order-2 md:order-none justify-self-end md:justify-self-start">
         {m.in_maintenance ? <Mark s="late" word="Maint." /> : <Mark s={s} word={s === "down" && open ? `Down ${since(open.opened_at)}` : undefined} />}
       </span>
+      <span className="hidden md:inline-flex min-w-0">
+        <span className="truncate rounded-[5px] bg-raise px-2 py-0.5 text-[11.5px] font-[520] text-ink-2 ring-1 ring-inset ring-line">
+          {m.component || "Core"}
+        </span>
+      </span>
       <span className="order-1 md:order-none min-w-0">
         <span className="flex items-center gap-1.5 min-w-0">
           <span className="truncate text-[13.5px] font-[580] text-ink group-hover:text-brand">{m.name}</span>
-          {m.dns && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[560] text-muted">DNS</span>}
-          {m.tcp && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[560] text-muted">{m.tcp.tls ? "TLS" : "TCP"}</span>}
-          {m.inbound && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[560] text-muted">Webhook</span>}
-          {!m.dns && !m.tcp && m.kind === "api" && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[560] text-muted">API</span>}
+          {m.dns && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[550] text-muted">DNS</span>}
+          {m.tcp && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[550] text-muted">{m.tcp.tls ? "TLS" : "TCP"}</span>}
+          {m.inbound && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[550] text-muted">Webhook</span>}
+          {!m.dns && !m.tcp && m.kind === "api" && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[550] text-muted">API</span>}
           {m.latency_spike && !m.paused && m.state === "up" && (
             <span className="mono shrink-0 rounded bg-warn-mark/15 px-1.5 py-0.5 text-[10px] font-[600] text-warn">Spike</span>
           )}
         </span>
-        <span className="mt-0.5 block truncate mono text-[11.5px] text-muted">{shortTarget(m)}</span>
+        <span className="mt-0.5 block truncate mono text-[11px] text-muted">{shortTarget(m)}</span>
       </span>
       <span className="order-3 col-span-2 md:col-span-1 md:order-none">
         {pushMode ? (
@@ -161,22 +183,22 @@ function MonitorRow({ m, open }) {
             <span>{m.inbound ? "Webhook · live" : "Cron · armed"}</span>
           </span>
         ) : (
-          <Trace points={spark(m.spark)} height={26} grid={false} ink={m.paused ? "var(--color-muted)" : "var(--color-signal)"} label={`${m.name}: response time, last 24 hours`} />
+          <Trace points={spark(m.spark)} height={24} grid={false} ink={m.paused ? "var(--color-muted)" : "var(--color-signal)"} label={`${m.name}: response time, last 24 hours`} />
         )}
       </span>
-      <span className="order-4 md:order-none mono text-[12px]">
+      <span className="order-4 md:order-none mono text-[11.5px] text-ink md:text-right">
         <span className="md:hidden text-muted">30d </span>{pct(m.uptime_30d)}
       </span>
-      <span className="order-5 md:order-none mono text-[12px] md:text-right">
+      <span className="order-5 md:order-none mono text-[11.5px] text-ink-2 md:text-right">
         <span className="md:hidden text-muted">p95 </span>{ms(m.p95_ms)}
       </span>
-      <span className="hidden md:block mono text-[11.5px] text-right text-muted">{m.paused ? "paused" : every(m.interval_seconds)}</span>
+      <span className="hidden md:block mono text-[11px] text-right text-muted">{m.paused ? "paused" : every(m.interval_seconds)}</span>
     </a>
   );
 }
 
 function NowPanel({ open }) {
-  const { org, base, can, reloadIncidents } = useOrg();
+  const { org, base, incidents, can, reloadIncidents } = useOrg();
   const first = open[0];
   const detail = useLoad(first ? `/v1/orgs/${org.slug}/incidents/${first.number}` : null, { every: 20_000 });
   const deps = useLoad(`/v1/orgs/${org.slug}/dependencies`, { every: 60_000 });
@@ -193,17 +215,22 @@ function NowPanel({ open }) {
   const today = (changes.data?.changes ?? []).filter((c) => new Date(c.at) > Date.now() - 86_400_000);
   const regions = liveRegions.data?.regions ?? [];
   const failingRegions = new Set(open.flatMap((i) => i.regions ?? []));
+  const lastResolved = incidents
+    .filter((i) => i.status === "resolved")
+    .sort((a, b) => new Date(b.resolved_at ?? b.opened_at) - new Date(a.resolved_at ?? a.opened_at))[0];
+  const rotaFirst = rotas.data?.schedules?.[0];
+  const depList = deps.data?.dependencies ?? [];
 
   return (
     <aside className="grid gap-4 content-start">
-      {first && (
+      {first ? (
         <section className="sheet overflow-hidden border-down/45 ring-1 ring-down/20">
           <div className="bg-down/[0.06] px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <Label className="text-down!">INC-{first.number}</Label>
               <Mono className="text-muted">{since(first.opened_at)}</Mono>
             </div>
-            <h2 className="h-sub mt-1.5 text-[15px]">{first.title}</h2>
+            <h2 className="h-sub mt-1.5 text-[14.5px]">{first.title}</h2>
             <p className="mt-0.5 text-[12px] text-muted">
               {first.acknowledged_at ? `Acked ${ago(first.acknowledged_at)}` : "Unacknowledged"}{open.length > 1 ? ` · +${open.length - 1} open` : ""}
             </p>
@@ -228,103 +255,90 @@ function NowPanel({ open }) {
           </div>
           <Problem error={ack.error} className="px-4 pb-2.5" />
         </section>
+      ) : (
+        <section className="sheet overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-line bg-[var(--table-head-bg)] px-4 py-2.5">
+            <h2 className="h-sub text-[13px] text-ink">Incident posture</h2>
+            <Mark s="up" word="All clear" />
+          </div>
+          <dl className="divide-y divide-line text-[12.5px]">
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt className="text-muted">Latest resolved</dt>
+              <dd className="truncate font-[540]">
+                {lastResolved ? (
+                  <a href={`${base}/incidents/${lastResolved.number}`} className="text-ink hover:text-brand hover:underline">
+                    <Mono className="text-brand">INC-{lastResolved.number}</Mono>
+                    {lastResolved.resolved_at ? ` · ${dur(new Date(lastResolved.resolved_at) - new Date(lastResolved.opened_at))}` : ""}
+                  </a>
+                ) : (
+                  <span className="text-muted">None in 30d</span>
+                )}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt className="text-muted">On-call</dt>
+              <dd className="truncate">
+                {rotaFirst ? (
+                  <a href={`${base}/oncall`} className="font-[540] text-ink hover:text-brand hover:underline">
+                    {rotas.data.names[rotaFirst.now.user_id] ?? "Assigned"}
+                  </a>
+                ) : (
+                  <a href={`${base}/oncall`} className="font-[540] text-brand hover:underline">Set rota →</a>
+                )}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt className="text-muted">Dependencies</dt>
+              <dd className="truncate">
+                {depList.length ? (
+                  <a href={`${base}/dependencies`} className="font-[540] text-ink hover:text-brand hover:underline">
+                    {depList.length} linked
+                  </a>
+                ) : (
+                  <a href={`${base}/dependencies`} className="font-[540] text-brand hover:underline">Connect →</a>
+                )}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt className="text-muted">Deploys (24h)</dt>
+              <dd className="truncate">
+                <a href={`${base}/changes`} className="font-[540] text-brand hover:underline">
+                  {today.length ? `${today.length} recorded →` : "Timeline →"}
+                </a>
+              </dd>
+            </div>
+          </dl>
+        </section>
       )}
 
-      <section className="sheet divide-y divide-line overflow-hidden">
-        {!first && (
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="text-[13px] font-[580] text-ink">Incidents</span>
-            <Mark s="up" word="0 open" />
+      {regions.length > 0 && (
+        <section className="sheet overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-line bg-[var(--table-head-bg)] px-4 py-2.5">
+            <h2 className="h-sub text-[13px] text-ink">Global probe mesh</h2>
+            <Mono className="text-up font-[560]">{regions.length} live</Mono>
           </div>
-        )}
-
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-[580] text-ink">On-call</span>
-            <a href={`${base}/oncall`} className="text-[12px] font-[540] text-brand hover:underline">
-              {rotas.data?.schedules.length ? "Rotas" : "Set rota →"}
-            </a>
-          </div>
-          {rotas.data?.schedules.length ? (
-            <ul className="mt-2 divide-y divide-line text-[12.5px]">
-              {rotas.data.schedules.map((s) => (
-                <li key={s.id} className="flex justify-between gap-2 py-1.5 first:pt-0 last:pb-0">
-                  <span className="truncate"><span className="font-[580] text-ink">{rotas.data.names[s.now.user_id] ?? "Unassigned"}</span> <span className="text-muted">· {s.name}</span></span>
-                  <Mono className="shrink-0 text-muted">{clock(s.now.until).slice(0, 5)}</Mono>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1 text-[12px] text-muted">No schedule assigned</p>
-          )}
-        </div>
-
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-[580] text-ink">Dependencies</span>
-            <a href={`${base}/dependencies`} className="text-[12px] font-[540] text-brand hover:underline">
-              {deps.data?.dependencies.length ? `All ${deps.data.dependencies.length}` : "Connect →"}
-            </a>
-          </div>
-          {deps.data?.dependencies.length ? (
-            <ul className="mt-2 divide-y divide-line text-[12.5px]">
-              {deps.data.dependencies.slice(0, 4).map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-2 py-1.5 first:pt-0 last:pb-0">
-                  <span className="truncate font-[530]">{d.name}</span>
-                  <Mark s={depMark(d.status)} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1 text-[12px] text-muted">No upstream feeds linked</p>
-          )}
-        </div>
-
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-[580] text-ink">Deploys (24h)</span>
-            <a href={`${base}/changes`} className="text-[12px] font-[540] text-brand hover:underline">Timeline →</a>
-          </div>
-          {today.length ? (
-            <ul className="mt-2 divide-y divide-line text-[12.5px]">
-              {today.slice(0, 3).map((c) => (
-                <li key={c.id} className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 py-1.5 first:pt-0 last:pb-0">
-                  <Mono className="text-muted">{clock(c.at).slice(0, 5)}</Mono>
-                  <span className="truncate text-ink-2">{c.description}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1 text-[12px] text-muted">No changes recorded</p>
-          )}
-        </div>
-
-        {regions.length > 0 && (
-          <div className="px-4 py-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] font-[580] text-ink">Probe locations</span>
-              <Mono className="text-[11.5px] text-muted">{regions.length} live</Mono>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="p-3.5">
+            <RegionMap items={regions.map((r) => ({ region: r.region, colo: r.colo, bad: failingRegions.has(r.region) }))} />
+            <div className="mt-2.5 grid grid-cols-2 gap-1.5">
               {regions.map((r) => {
                 const bad = failingRegions.has(r.region);
                 return (
                   <span
                     key={r.region}
-                    className={`inline-flex items-center gap-1.5 rounded-[6px] px-2 py-1 text-[11.5px] ring-1 ring-inset ${
+                    className={`inline-flex items-center gap-1.5 rounded-[5.5px] px-2 py-1 text-[11.5px] ring-1 ring-inset ${
                       bad ? "bg-down/10 text-down ring-down/30" : "bg-grid text-ink-2 ring-line"
                     }`}
                   >
-                    <span className={`size-1.5 rounded-full ${bad ? "bg-down" : "bg-up"}`} aria-hidden />
-                    <span className="mono text-[10.5px] text-muted">{r.region}</span>
-                    <span>{city(r.colo) ?? regionName(r.region)}</span>
+                    <span className={`size-1.5 shrink-0 rounded-full ${bad ? "bg-down" : "bg-up"}`} aria-hidden />
+                    <span className="mono text-[10px] text-muted">{r.region}</span>
+                    <span className="truncate">{city(r.colo) ?? regionName(r.region)}</span>
                   </span>
                 );
               })}
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </aside>
   );
 }
@@ -548,11 +562,11 @@ export function Board() {
       )}
 
       <div className="flex flex-wrap gap-5">
-        <div className="min-w-0 flex-[999_1_640px] grid gap-5 content-start">
-          <div className="sheet p-4">
+        <div className="min-w-0 flex-[999_1_640px] content-start">
+          <section className="sheet overflow-hidden">
             {list.length ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line px-4 py-2.5">
                   <Tabs
                     items={[
                       ["all", `All (${list.length})`],
@@ -564,43 +578,40 @@ export function Board() {
                     onChange={setTab}
                   />
                   <input
-                    className="field max-w-[210px] min-h-[31px]! py-1! text-[12.5px]"
+                    className="field max-w-[200px] min-h-[30px]! py-1! text-[12.5px]"
                     placeholder="Filter monitors…"
                     aria-label="Filter monitors"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                   />
                 </div>
-                <div className="hidden md:grid grid-cols-[80px_minmax(210px,1.7fr)_minmax(130px,1fr)_68px_68px_54px] gap-x-4 px-3 pt-4 pb-2 border-b border-line">
-                  <Label>State</Label>
-                  <Label>Monitor</Label>
-                  <Label>24h latency</Label>
-                  <Label>30d</Label>
-                  <Label className="text-right">p95</Label>
-                  <Label className="text-right">Every</Label>
+                <MonitorTableHeader />
+                <div>
+                  {[...shown]
+                    .sort((a, b) => (a.component ?? "zz").localeCompare(b.component ?? "zz") || a.name.localeCompare(b.name))
+                    .map((m) => <MonitorRow key={m.id} m={m} open={openBy.get(m.id)} />)}
                 </div>
-                {groups.map((g) => (
-                  <div key={g || "other"}>
-                    {(groups.length > 1 || g) && <p className="px-3 pt-3.5 pb-1 text-[10.5px] font-[600] uppercase tracking-[0.06em] text-muted">{g || "Uncategorized"}</p>}
-                    {shown.filter((m) => (m.component ?? "") === g).map((m) => <MonitorRow key={m.id} m={m} open={openBy.get(m.id)} />)}
-                  </div>
-                ))}
                 {!shown.length && <p className="py-8 text-center text-[13px] text-muted">No monitor matches your filter.</p>}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-[var(--table-head-bg)] px-4 py-2 text-[11.5px] text-muted">
+                  <span>Showing {shown.length} of {list.length} monitors{groups.length > 1 ? ` · ${groups.length} services` : ""}</span>
+                  <span>Quorum: 2+ regions · 3 checks</span>
+                </div>
               </>
             ) : (
-              <Empty
-                icon={I.pulse}
-                title="Watch your first website, API, or DNS record"
-                action={add}
-              >
-                Multi-region verification, automatic deploy correlation, and instant incident replay.
-              </Empty>
+              <div className="p-4">
+                <Empty
+                  icon={I.pulse}
+                  title="Watch your first website, API, or DNS record"
+                  action={add}
+                >
+                  Multi-region verification, automatic deploy correlation, and instant incident replay.
+                </Empty>
+              </div>
             )}
-          </div>
-          {list.length > 0 && <BoardMap open={open} />}
+          </section>
         </div>
 
-        <div className="min-w-0 flex-[1_1_290px] max-w-full xl:max-w-[332px]">
+        <div className="min-w-0 flex-[1_1_296px] max-w-full xl:max-w-[338px]">
           <NowPanel open={open} />
         </div>
       </div>
@@ -839,34 +850,38 @@ user-agent: Beacon/1.0 (+https://beacon-core.josephbeacon.workers.dev)`}</pre>
         aside={
           <button
             type="button"
-            className="text-[13px] font-[580] text-brand hover:underline"
+            className="text-[12.5px] font-[560] text-brand hover:underline"
             onClick={() => download(`${m.name}-checks.csv`, csv([["checked_at", "region", "city", "ok", "status", "ms", "error"], ...results.map((r) => [r.checked_at, r.region, r.colo, r.ok, r.status_code, r.latency_ms, r.error])]))}
           >
             Export CSV
           </button>
         }
-        className="mt-8"
+        className="mt-6"
       >
-        <div className="scroll-x">
-          <table className="stack w-full min-w-[640px] text-[13.5px]">
+        <div className="mt-3 overflow-hidden rounded-[9px] border border-line scroll-x">
+          <table className="data-table stack min-w-[640px]">
             <thead>
-              <tr className="text-left">
-                {["Time", "Region", "Result", "Latency", "Details"].map((h) => <th key={h} className="label py-3 pr-4 font-normal">{h}</th>)}
+              <tr>
+                <th>Time</th>
+                <th>Region</th>
+                <th>Result</th>
+                <th className="num-col">Latency</th>
+                <th>Details</th>
               </tr>
             </thead>
             <tbody>
               {results.slice(0, 20).map((r, i) => (
-                <tr key={i} className="border-t border-line">
-                  <td data-label="Time" className="py-2.5 pr-4"><Mono className="text-muted">{when(r.checked_at)}:{String(new Date(r.checked_at).getSeconds()).padStart(2, "0")}</Mono></td>
-                  <td data-label="Region" className="py-2.5 pr-4">{where(r.region, r.colo)}</td>
-                  <td data-label="Result" className="py-2.5 pr-4"><Mark s={r.ok ? "up" : "down"} word={r.status_code != null ? String(r.status_code) : "No answer"} /></td>
-                  <td data-label="Latency" className="py-2.5 pr-4"><Mono>{ms(r.latency_ms)}</Mono></td>
-                  <td data-label="Details" data-wide="true" className="py-2.5 pr-4 text-ink-2 break-words">{r.error ?? "—"}</td>
+                <tr key={i}>
+                  <td data-label="Time"><Mono className="text-muted">{when(r.checked_at)}:{String(new Date(r.checked_at).getSeconds()).padStart(2, "0")}</Mono></td>
+                  <td data-label="Region" className="text-ink-2">{where(r.region, r.colo)}</td>
+                  <td data-label="Result"><Mark s={r.ok ? "up" : "down"} word={r.status_code != null ? String(r.status_code) : "No answer"} /></td>
+                  <td data-label="Latency" className="num-col"><Mono className="text-ink">{ms(r.latency_ms)}</Mono></td>
+                  <td data-label="Details" data-wide="true" className="text-muted break-words">{r.error ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {!results.length && <p className="py-4 text-[14px] text-muted">No checks recorded yet.</p>}
+          {!results.length && <p className="p-4 text-[13px] text-muted">No checks recorded yet.</p>}
         </div>
       </Block>
     </App>
@@ -1583,17 +1598,10 @@ export function Journey() {
           />
 
           {combined.length ? (
-            <div className="sheet p-4 sm:p-5">
-              <div className="hidden md:grid grid-cols-[96px_minmax(0,1.4fr)_minmax(150px,1fr)_72px_74px_60px] gap-x-5 px-3 pb-2 border-b border-line">
-                <Label>State</Label>
-                <Label>Journey / TCP / DNS Check</Label>
-                <Label>24h latency</Label>
-                <Label>30d</Label>
-                <Label className="text-right">p95</Label>
-                <Label className="text-right">Every</Label>
-              </div>
+            <section className="sheet overflow-hidden">
+              <MonitorTableHeader />
               {combined.map((m) => <MonitorRow key={m.id} m={m} />)}
-            </div>
+            </section>
           ) : (
             <Empty
               card

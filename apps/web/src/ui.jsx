@@ -278,7 +278,7 @@ export function Stats({ items, className = "" }) {
           className={`border-line px-4 py-3 sm:px-4.5 ${idx >= 2 ? "border-t sm:border-t-0" : ""} ${idx % 2 === 1 ? "border-l sm:border-l" : idx > 0 ? "sm:border-l" : ""} ${odd && idx === items.length - 1 ? "col-span-2 border-l-0 sm:col-span-1 sm:border-l" : ""}`}
         >
           <dt className="truncate text-[11.5px] font-[520] text-muted">{k}</dt>
-          <dd className={`mt-1 text-[19px] sm:text-[20px] font-[640] leading-tight tracking-[-0.025em] tabular-nums ${tone === "down" ? "text-down" : tone === "up" ? "text-up" : tone === "warn" ? "text-warn" : "text-ink"}`}>{v}</dd>
+          <dd className={`h-title mt-1 text-[19px] sm:text-[20px] font-[630] leading-tight tracking-[-0.025em] tabular-nums ${tone === "down" ? "text-down" : tone === "up" ? "text-up" : tone === "warn" ? "text-warn" : "text-ink"}`}>{v}</dd>
         </div>
       ))}
     </dl>
@@ -417,7 +417,7 @@ export function Wordmark({ className = "", light = false, iconOnly = false }) {
         <circle cx="16" cy="16" r="5.2" fill="none" stroke="#ffffff" strokeWidth="2.2" />
         <circle cx="16" cy="16" r="2.1" fill="#34d399" />
       </svg>
-      {!iconOnly && <span className={`text-[18.5px] font-[740] tracking-[-0.042em] ${light ? "text-white" : "text-ink"}`}>beacon</span>}
+      {!iconOnly && <span className={`h-title text-[18px] font-[680] tracking-[-0.036em] ${light ? "text-white" : "text-ink"}`}>beacon</span>}
     </span>
   );
 }

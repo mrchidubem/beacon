@@ -130,11 +130,11 @@ function shortTarget(m) {
   return `${m.method ?? "GET"} ${clean}`;
 }
 
-const MONITOR_GRID = "md:grid-cols-[72px_96px_minmax(188px,1.75fr)_minmax(112px,1fr)_66px_58px_50px]";
+const MONITOR_GRID = "md:grid-cols-[74px_98px_minmax(190px,1.75fr)_minmax(116px,1fr)_68px_60px_52px]";
 
 function MonitorTableHeader() {
   return (
-    <div className={`hidden md:grid ${MONITOR_GRID} items-center gap-x-3.5 border-b border-line bg-[var(--table-head-bg)] px-4 py-2`}>
+    <div className={`hidden md:grid ${MONITOR_GRID} items-center gap-x-3.5 border-b border-line bg-[var(--table-head-bg)] px-5 py-2.5`}>
       <Label>State</Label>
       <Label>Service</Label>
       <Label>Monitor</Label>
@@ -146,6 +146,8 @@ function MonitorTableHeader() {
   );
 }
 
+const protoChip = "mono shrink-0 rounded-[5px] bg-[var(--brand-tint)] px-1.5 py-0.5 text-[10px] font-[580] text-brand ring-1 ring-inset ring-[var(--brand-line)]";
+
 function MonitorRow({ m, open }) {
   const { base } = useOrg();
   const s = monitorMark(m);
@@ -153,46 +155,46 @@ function MonitorRow({ m, open }) {
   return (
     <a
       href={`${base}/monitors/${m.id}`}
-      className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-b border-line px-4 py-2.5 last:border-b-0 ${MONITOR_GRID} transition-colors hover:bg-[var(--table-hover-bg)]`}
+      className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-b border-line px-5 py-[10.5px] last:border-b-0 ${MONITOR_GRID} transition-colors hover:bg-[var(--table-hover-bg)]`}
     >
       <span className="order-2 md:order-none justify-self-end md:justify-self-start">
         {m.in_maintenance ? <Mark s="late" word="Maint." /> : <Mark s={s} word={s === "down" && open ? `Down ${since(open.opened_at)}` : undefined} />}
       </span>
       <span className="hidden md:inline-flex min-w-0">
-        <span className="truncate rounded-[5px] bg-raise px-2 py-0.5 text-[11.5px] font-[520] text-ink-2 ring-1 ring-inset ring-line">
+        <span className="truncate rounded-[5.5px] bg-raise px-2 py-0.5 text-[11.5px] font-[540] text-ink-2 ring-1 ring-inset ring-line">
           {m.component || "Core"}
         </span>
       </span>
       <span className="order-1 md:order-none min-w-0">
         <span className="flex items-center gap-1.5 min-w-0">
-          <span className="truncate text-[13.5px] font-[580] text-ink group-hover:text-brand">{m.name}</span>
-          {m.dns && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[550] text-muted">DNS</span>}
-          {m.tcp && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[550] text-muted">{m.tcp.tls ? "TLS" : "TCP"}</span>}
-          {m.inbound && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[550] text-muted">Webhook</span>}
-          {!m.dns && !m.tcp && m.kind === "api" && <span className="mono shrink-0 rounded bg-raise px-1.5 py-0.5 text-[10px] font-[550] text-muted">API</span>}
+          <span className="truncate text-[14px] font-[580] text-ink group-hover:text-brand">{m.name}</span>
+          {m.dns && <span className={protoChip}>DNS</span>}
+          {m.tcp && <span className={protoChip}>{m.tcp.tls ? "TLS" : "TCP"}</span>}
+          {m.inbound && <span className={protoChip}>Webhook</span>}
+          {!m.dns && !m.tcp && m.kind === "api" && <span className={protoChip}>API</span>}
           {m.latency_spike && !m.paused && m.state === "up" && (
-            <span className="mono shrink-0 rounded bg-warn-mark/15 px-1.5 py-0.5 text-[10px] font-[600] text-warn">Spike</span>
+            <span className="mono shrink-0 rounded-[5px] bg-warn-mark/15 px-1.5 py-0.5 text-[10px] font-[600] text-warn">Spike</span>
           )}
         </span>
-        <span className="mt-0.5 block truncate mono text-[11px] text-muted">{shortTarget(m)}</span>
+        <span className="mt-0.5 block truncate mono text-[11.5px] text-muted">{shortTarget(m)}</span>
       </span>
       <span className="order-3 col-span-2 md:col-span-1 md:order-none">
         {pushMode ? (
-          <span className="inline-flex h-[24px] items-center gap-1.5 rounded-[5px] border border-dashed border-line px-2 mono text-[11px] text-muted">
-            <span className="size-1.5 shrink-0 rounded-full bg-up/75" aria-hidden />
+          <span className="inline-flex h-[25px] items-center gap-1.5 rounded-[5.5px] border border-dashed border-[var(--brand-line)] bg-[var(--brand-tint)]/55 px-2.5 mono text-[11px] text-brand">
+            <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-hidden />
             <span>{m.inbound ? "Webhook · live" : "Cron · armed"}</span>
           </span>
         ) : (
-          <Trace points={spark(m.spark)} height={24} grid={false} ink={m.paused ? "var(--color-muted)" : "var(--color-signal)"} label={`${m.name}: response time, last 24 hours`} />
+          <Trace points={spark(m.spark)} height={26} grid={false} ink={m.paused ? "var(--color-muted)" : "var(--color-signal)"} label={`${m.name}: response time, last 24 hours`} />
         )}
       </span>
-      <span className="order-4 md:order-none mono text-[11.5px] text-ink md:text-right">
+      <span className="order-4 md:order-none mono text-[12px] font-[510] text-ink md:text-right">
         <span className="md:hidden text-muted">30d </span>{pct(m.uptime_30d)}
       </span>
-      <span className="order-5 md:order-none mono text-[11.5px] text-ink-2 md:text-right">
+      <span className="order-5 md:order-none mono text-[12px] text-ink-2 md:text-right">
         <span className="md:hidden text-muted">p95 </span>{ms(m.p95_ms)}
       </span>
-      <span className="hidden md:block mono text-[11px] text-right text-muted">{m.paused ? "paused" : every(m.interval_seconds)}</span>
+      <span className="hidden md:block mono text-[11.5px] text-right text-muted">{m.paused ? "paused" : every(m.interval_seconds)}</span>
     </a>
   );
 }
@@ -313,9 +315,9 @@ function NowPanel({ open }) {
 
       {regions.length > 0 && (
         <section className="sheet overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-line bg-[var(--table-head-bg)] px-4 py-2.5">
+          <div className="flex items-center justify-between gap-3 border-b border-line bg-[var(--table-head-bg)] px-4 py-3">
             <h2 className="h-sub text-[13px] text-ink">Global probe mesh</h2>
-            <Mono className="text-up font-[560]">{regions.length} live</Mono>
+            <Mono className="text-brand font-[580]">{regions.length} live</Mono>
           </div>
           <div className="p-3.5">
             <RegionMap items={regions.map((r) => ({ region: r.region, colo: r.colo, bad: failingRegions.has(r.region) }))} />
@@ -336,6 +338,12 @@ function NowPanel({ open }) {
                 );
               })}
             </div>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t border-line bg-[var(--table-head-bg)] px-4 py-2.5 text-[12px]">
+            <span className="text-muted">SHA-256 history</span>
+            <a href={`${base}/settings/audit`} className="inline-flex items-center gap-1 font-[560] text-brand hover:underline">
+              <Icon d={I.seal} className="size-3.5" />Audit seal →
+            </a>
           </div>
         </section>
       )}
@@ -550,7 +558,7 @@ export function Board() {
 
       {list.length > 0 && (
         <Stats
-          className="mb-5"
+          className="mb-4"
           items={[
             ["Healthy monitors", live.length ? `${good} / ${live.length}` : "Paused", failing.length ? "down" : live.length ? "up" : undefined],
             ["Open incidents", open.length, open.length ? "down" : "up"],
@@ -566,7 +574,7 @@ export function Board() {
           <section className="sheet overflow-hidden">
             {list.length ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line px-5 py-3">
                   <Tabs
                     items={[
                       ["all", `All (${list.length})`],
@@ -578,7 +586,7 @@ export function Board() {
                     onChange={setTab}
                   />
                   <input
-                    className="field max-w-[200px] min-h-[30px]! py-1! text-[12.5px]"
+                    className="field max-w-[210px] min-h-[32px]! py-1! text-[12.5px]"
                     placeholder="Filter monitors…"
                     aria-label="Filter monitors"
                     value={q}
@@ -592,9 +600,26 @@ export function Board() {
                     .map((m) => <MonitorRow key={m.id} m={m} open={openBy.get(m.id)} />)}
                 </div>
                 {!shown.length && <p className="py-8 text-center text-[13px] text-muted">No monitor matches your filter.</p>}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-[var(--table-head-bg)] px-4 py-2 text-[11.5px] text-muted">
-                  <span>Showing {shown.length} of {list.length} monitors{groups.length > 1 ? ` · ${groups.length} services` : ""}</span>
-                  <span>Quorum: 2+ regions · 3 checks</span>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-[var(--table-head-bg)] px-5 py-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-[var(--brand-tint)] text-brand ring-1 ring-inset ring-[var(--brand-line)]" aria-hidden>
+                      <Icon d={I.pulse} className="size-3.5" />
+                    </span>
+                    <div className="text-[12.5px]">
+                      <span className="font-[580] text-ink">Showing {shown.length} of {list.length} monitors</span>
+                      {groups.length > 1 && <span className="text-muted"> · {groups.length} services</span>}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--brand-tint)] px-2.5 py-1 text-[11.5px] font-[560] text-brand ring-1 ring-inset ring-[var(--brand-line)]">
+                      <Icon d={I.seal} className="size-3" />
+                      <span>Quorum: 2+ regions · 3 checks</span>
+                    </span>
+                    <a href={`/s/${org.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12.5px] font-[560] text-brand hover:underline">
+                      <span>Status page</span>
+                      <Icon d={I.out} className="size-3" />
+                    </a>
+                  </div>
                 </div>
               </>
             ) : (

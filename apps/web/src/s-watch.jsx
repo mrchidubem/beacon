@@ -215,10 +215,10 @@ export function WatchDetail({ data, pause, base }) {
 
   return (
     <>
-      <div className="pt-6 pb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="pt-6 pb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
-          <p className="text-[13px] text-muted"><a href={beat || isInbound ? `${base}/heartbeats` : base} className="font-[560] text-ink-2 underline underline-offset-2">{beat || isInbound ? "Heartbeats & Webhooks" : "Monitors"}</a>{m.component ? ` / ${m.component}` : ""}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1"><h1 className="h-title text-[28px] md:text-[32px]">{m.name}</h1><Mark s={s} word={m.in_maintenance ? "In maintenance" : undefined} /></div>
+          <p className="hidden lg:block text-[13px] text-muted"><a href={beat || isInbound ? `${base}/heartbeats` : base} className="font-[560] text-ink-2 underline underline-offset-2">{beat || isInbound ? "Heartbeats & Webhooks" : "Monitors"}</a>{m.component ? ` / ${m.component}` : ""}</p>
+          <div className="lg:mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1"><h1 className="h-title text-[25px] md:text-[30px]">{m.name}</h1><Mark s={s} word={m.in_maintenance ? "In maintenance" : undefined} /></div>
           <p className="mt-1 mono text-ink-2 break-all">{isInbound ? `Inbound ${PROVIDER_LABEL[m.inbound.provider] ?? "Alert"} Webhook` : beat ? "Heartbeat" : m.kind === "tls" ? `Certificate · ${m.url}` : `Domain · ${m.url}`}</p>
         </div>
         <div className="flex flex-wrap gap-2">

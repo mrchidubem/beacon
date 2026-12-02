@@ -100,24 +100,35 @@ export function Trace({ points = [], height = 40, className = "", ink = "var(--c
   vals.forEach((v, i) => {
     if (v == null) return;
     const last = segs.at(-1);
-    if (last && last.at(-1)[0] === i - 1) last.push([i, v]);
+    // Bridge minor empty time-bucket gaps (<= 8 buckets) unless a failure occurred between them,
+    // so multi-hour sparklines render as a continuous telemetry trace rather than broken stubs.
+    const prevIdx = last?.at(-1)[0];
+    const failedBetween = prevIdx != null && points.slice(prevIdx + 1, i).some((p) => p?.fails);
+    if (last && i - prevIdx <= 10 && !failedBetween) last.push([i, v]);
     else segs.push([[i, v]]);
   });
   const line = segs.map((s) => s.map(([i, v], k) => `${k ? "L" : "M"}${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(" ")).join(" ");
   const area = segs.filter((s) => s.length > 1).map((s) => `M${x(s[0][0]).toFixed(2)},100 ${s.map(([i, v]) => `L${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(" ")} L${x(s.at(-1)[0]).toFixed(2)},100 Z`).join(" ");
   const empty = !vals.some((v) => v != null);
+  const fullChart = height >= 60;
   return (
-    <div className={`relative overflow-hidden rounded-[8px] ${grid ? "graph-paper" : ""} ${className}`} style={{ height }}>
+    <div className={`relative overflow-hidden rounded-[8px] ${grid && fullChart ? "graph-paper" : ""} ${className}`} style={{ height }}>
       {points.map((p, i) => (p?.fails ? <span key={i} aria-hidden className="absolute inset-y-0 hatch-down" style={{ left: `${(i / n) * 100}%`, width: `${100 / n}%` }} /> : null))}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full" role="img" aria-label={label}>
         <defs>
-          <linearGradient id={`f${gid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: ink, stopOpacity: 0.16 }} /><stop offset="1" style={{ stopColor: ink, stopOpacity: 0 }} /></linearGradient>
+          <linearGradient id={`f${gid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: ink, stopOpacity: fullChart ? 0.14 : 0.1 }} /><stop offset="1" style={{ stopColor: ink, stopOpacity: 0 }} /></linearGradient>
         </defs>
+        {fullChart && (
+          <g aria-hidden stroke="currentColor" className="text-line" strokeDasharray="2 3" strokeWidth="1">
+            <line x1="0" y1="28" x2="100" y2="28" vectorEffect="non-scaling-stroke" />
+            <line x1="0" y1="64" x2="100" y2="64" vectorEffect="non-scaling-stroke" />
+          </g>
+        )}
         {area && <path d={area} fill={`url(#f${gid})`} />}
-        <path d={line} fill="none" style={{ stroke: ink }} strokeWidth={height >= 60 ? 1.6 : 1.35} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={line} fill="none" style={{ stroke: ink }} strokeWidth={fullChart ? 1.65 : 1.4} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
         {vals.filter((v) => v != null).length === 1 && vals.map((v, i) => (v != null ? <circle key={i} cx={x(i)} cy={y(v)} r="1.5" style={{ fill: ink }} vectorEffect="non-scaling-stroke" /> : null))}
       </svg>
-      {empty && height >= 60 && <p className="absolute inset-0 grid place-items-center text-[13px] text-muted">No checks in this span yet</p>}
+      {empty && fullChart && <p className="absolute inset-0 grid place-items-center text-[13px] text-muted">No checks in this span yet</p>}
       {axis && (
         <div className="absolute inset-x-3 bottom-1.5 flex justify-between mono text-[10.5px] text-muted">
           {axis.map((a) => <span key={a}>{a}</span>)}
@@ -262,11 +273,14 @@ export function Block({ title, aside, children, className = "" }) {
 export function Stats({ items, className = "" }) {
   const odd = items.length % 2 === 1;
   return (
-    <dl className={`grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(155px,1fr))] gap-3 ${className}`}>
+    <dl className={`sheet grid grid-cols-2 overflow-hidden sm:grid-flow-col sm:auto-cols-fr ${className}`}>
       {items.map(([k, v, tone], idx) => (
-        <div key={k} className={`sheet px-4 py-3.5 ${odd && idx === items.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}>
-          <dt className="text-[12px] font-[550] text-muted">{k}</dt>
-          <dd className={`mt-1.5 text-[22px] font-[680] leading-none tracking-[-0.028em] tabular-nums ${tone === "down" ? "text-down" : tone === "up" ? "text-up" : tone === "warn" ? "text-warn" : "text-ink"}`}>{v}</dd>
+        <div
+          key={k}
+          className={`border-line px-4 py-3.5 sm:px-5 ${idx >= 2 ? "border-t sm:border-t-0" : ""} ${idx % 2 === 1 ? "border-l sm:border-l" : idx > 0 ? "sm:border-l" : ""} ${odd && idx === items.length - 1 ? "col-span-2 border-l-0 sm:col-span-1 sm:border-l" : ""}`}
+        >
+          <dt className="truncate text-[11.5px] font-[550] text-muted">{k}</dt>
+          <dd className={`mt-1 text-[20px] sm:text-[22px] font-[670] leading-tight tracking-[-0.028em] tabular-nums ${tone === "down" ? "text-down" : tone === "up" ? "text-up" : tone === "warn" ? "text-warn" : "text-ink"}`}>{v}</dd>
         </div>
       ))}
     </dl>
@@ -314,20 +328,18 @@ export function Tabs({ items, value, onChange, className = "" }) {
 /** Sub-navigation bar connecting related screens within one primary workspace pillar. */
 export function HubTabs({ items, current, base, className = "" }) {
   return (
-    <nav aria-label="Section navigation" className={`mb-6 flex overflow-x-auto pb-1 no-bar ${className}`}>
-      <div className="tabs flex-nowrap!">
-        {items.map(([subPath, label, badge]) => {
-          const on = current === subPath;
-          return (
-            <a key={subPath} href={`${base}${subPath}`} aria-current={on ? "page" : undefined} className="tab">
-              <span>{label}</span>
-              {badge != null && badge > 0 && (
-                <span className="mono rounded-full bg-down/15 px-1.5 py-0.5 text-[10.5px] font-[650] text-down">{badge}</span>
-              )}
-            </a>
-          );
-        })}
-      </div>
+    <nav aria-label="Section navigation" className={`mb-6 hub-tabs ${className}`}>
+      {items.map(([subPath, label, badge]) => {
+        const on = current === subPath;
+        return (
+          <a key={subPath} href={`${base}${subPath}`} aria-current={on ? "page" : undefined} className="hub-tab">
+            <span>{label}</span>
+            {badge != null && badge > 0 && (
+              <span className="mono rounded-full bg-down/15 px-1.5 py-0.5 text-[10.5px] font-[650] text-down">{badge}</span>
+            )}
+          </a>
+        );
+      })}
     </nav>
   );
 }
@@ -434,7 +446,7 @@ export function applyDomTheme(t = getTheme()) {
   root.classList.toggle("theme-light", light);
   root.classList.toggle("theme-dark", !light);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", light ? "#fcfbf8" : "#0b0f17");
+  if (meta) meta.setAttribute("content", light ? "#ffffff" : "#0b0e14");
 }
 
 export function setTheme(t) {
@@ -513,9 +525,9 @@ const readMini = () => {
 export function ShellSkeleton() {
   const mini = readMini();
   return (
-    <div className={`min-h-svh pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 ${mini ? "lg:pl-[68px]" : "lg:pl-[264px]"}`}>
-      <aside aria-hidden className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-sheet lg:flex ${mini ? "w-[68px]" : "w-[264px]"}`}>
-        <div className="flex h-16 items-center px-5"><Wordmark iconOnly={mini} /></div>
+    <div className={`min-h-svh pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 ${mini ? "lg:pl-[68px]" : "lg:pl-[236px]"}`}>
+      <aside aria-hidden className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-sheet lg:flex ${mini ? "w-[68px]" : "w-[236px]"}`}>
+        <div className="flex h-14 items-center px-4"><Wordmark iconOnly={mini} /></div>
         <div className="grid gap-3 px-4 pt-4">
           {[68, 54, 62, 58, 50, 46].map((w, idx) => (
             <div key={idx} className="flex items-center gap-3">
@@ -814,7 +826,7 @@ function Sidebar({ subPath, mini = false, onToggleMini, onGo, drawer = false }) 
 
   return (
     <div className="flex h-full flex-col bg-sheet">
-      <div className={`flex h-16 items-center justify-between border-b border-line ${mini ? "px-3 justify-center" : "px-5"}`}>
+      <div className={`flex h-14 items-center justify-between border-b border-line ${mini ? "px-3 justify-center" : "px-4"}`}>
         <a href={base} onClick={onGo} aria-label="Beacon overview">
           <Wordmark iconOnly={mini} />
         </a>
@@ -831,13 +843,12 @@ function Sidebar({ subPath, mini = false, onToggleMini, onGo, drawer = false }) 
         )}
       </div>
 
-      <div className={mini ? "px-2 pt-3" : "px-3.5 pt-3.5"}>
+      <div className={mini ? "px-2 pt-3" : "px-3 pt-3"}>
         <OrgSwitcher mini={mini} onGo={onGo} />
       </div>
 
-      <nav aria-label="Workspace" className={`mt-4 grow overflow-y-auto pb-4 no-bar ${mini ? "px-2" : "px-3.5"}`}>
-        {!mini && <p className="label px-2.5 pb-2">Workspace</p>}
-        <div className="grid gap-1">
+      <nav aria-label="Workspace" className={`mt-3.5 grow overflow-y-auto pb-4 no-bar ${mini ? "px-2" : "px-3"}`}>
+        <div className="grid gap-0.5">
           {pillars.map((p) => {
             const on = activePillar === p.key;
             return (
@@ -847,15 +858,15 @@ function Sidebar({ subPath, mini = false, onToggleMini, onGo, drawer = false }) 
                 onClick={onGo}
                 title={mini ? p.label : undefined}
                 aria-current={on ? "page" : undefined}
-                className={`group relative flex items-center rounded-[9px] transition-colors ${
-                  mini ? "h-10 justify-center px-0" : "gap-3 px-3 py-2.5 text-[13.5px]"
+                className={`group relative flex items-center rounded-[8px] transition-colors ${
+                  mini ? "h-9.5 justify-center px-0" : "gap-2.5 px-2.5 py-2 text-[13.5px]"
                 } ${
                   on
-                    ? "bg-[var(--brand-tint)] font-[640] text-brand ring-1 ring-inset ring-[var(--brand-line)]"
+                    ? "bg-[var(--brand-tint)] font-[630] text-brand"
                     : "font-[520] text-ink-2 hover:bg-raise hover:text-ink"
                 }`}
               >
-                <Icon d={p.icon} className={`size-[17px] ${on ? "text-brand" : "text-muted group-hover:text-ink"}`} />
+                <Icon d={p.icon} className={`size-[16px] ${on ? "text-brand" : "text-muted group-hover:text-ink"}`} />
                 {!mini && <span className="grow truncate">{p.label}</span>}
                 {p.key === "incidents" && openCount > 0 && !mini && (
                   <span className="mono rounded-full bg-down px-1.5 py-0.5 text-[10.5px] font-[700] text-white">{openCount}</span>
@@ -870,12 +881,11 @@ function Sidebar({ subPath, mini = false, onToggleMini, onGo, drawer = false }) 
 
         {/* Quick public status page link */}
         {!mini && (
-          <div className="mt-6 border-t border-line pt-4">
-            <p className="label px-2.5 pb-2">Public Trust</p>
+          <div className="mt-5 border-t border-line pt-3.5">
             <a
               href={`/s/${org.slug}`}
               onClick={onGo}
-              className="flex items-center justify-between gap-2 rounded-[9px] px-3 py-2 text-[13px] font-[540] text-ink-2 transition-colors hover:bg-raise hover:text-ink"
+              className="flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-[13px] font-[530] text-ink-2 transition-colors hover:bg-raise hover:text-ink"
             >
               <span className="inline-flex items-center gap-2.5 truncate">
                 <Icon d={I.globe} className="size-4 text-muted" />
@@ -922,12 +932,11 @@ function Sidebar({ subPath, mini = false, onToggleMini, onGo, drawer = false }) 
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between gap-2 px-2 pb-2.5">
+            <div className="flex items-center justify-between gap-2 px-2 pb-2">
               <p className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[12px] font-[540] text-muted">
                 <span aria-hidden className="size-2 shrink-0 rounded-full bg-up" />
                 {regionCount ? `${regionCount} region${regionCount > 1 ? "s" : ""} live` : "Core ready"}
               </p>
-              <ThemeToggle className="size-8!" />
             </div>
             <a href={`${base}/settings/account`} onClick={onGo} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-2 transition-colors hover:bg-raise ${subPath === "/settings/account" ? "bg-raise" : ""}`}>
               <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--btn-bg)] text-[11.5px] font-[700] text-white">{initials(me.name)}</span>
@@ -1039,7 +1048,7 @@ const sinceShort = (t) => {
 };
 
 function TopBar({ subPath, onMenu, onSearch }) {
-  const { base, incidents } = useOrg();
+  const { org, base, incidents } = useOrg();
   const live = incidents.filter((i) => i.status === "open").sort((a, b) => new Date(a.opened_at) - new Date(b.opened_at));
   const back = resolveBackLink(subPath, base);
 
@@ -1065,11 +1074,11 @@ function TopBar({ subPath, onMenu, onSearch }) {
         <button
           type="button"
           onClick={onSearch}
-          className="hidden md:flex h-9 w-full max-w-[380px] items-center gap-2.5 rounded-[8px] border border-line bg-sheet px-3 text-[13px] text-muted transition-colors hover:border-line-2 hover:text-ink"
+          className="hidden md:flex h-9 w-full max-w-[360px] items-center gap-2.5 rounded-[8px] border border-line bg-sheet px-3 text-[13px] text-muted transition-colors hover:border-line-2 hover:text-ink"
         >
           <Icon d={I.search} className="size-3.5" />
           <span className="grow text-left">Search monitors, incidents, or jump…</span>
-          <kbd className="mono rounded border border-line px-1.5 py-0.5 text-[10.5px] text-muted">Ctrl K</kbd>
+          <kbd className="mono rounded border border-line px-1.5 py-0.5 text-[10.5px] text-muted">⌘K</kbd>
         </button>
 
         <div className="ml-auto flex items-center gap-2">
@@ -1077,20 +1086,22 @@ function TopBar({ subPath, onMenu, onSearch }) {
             <Icon d={I.search} />
           </button>
           {live.length > 0 ? (
-            <a href={`${base}/incidents/${live[0].number}`} className="inline-flex items-center gap-1.5 rounded-full bg-down/12 px-3 py-1.5 text-[12px] font-[630] text-down ring-1 ring-inset ring-down/30">
+            <a href={`${base}/incidents/${live[0].number}`} className="inline-flex items-center gap-1.5 rounded-full bg-down/12 px-3 py-1 text-[12px] font-[630] text-down ring-1 ring-inset ring-down/30">
               <span className="size-1.5 rounded-full bg-down pulse" aria-hidden />
               <span>{live.length} incident{live.length > 1 ? "s" : ""}</span>
               <span className="hidden sm:inline text-down/80">· {sinceShort(live[0].opened_at)}</span>
             </a>
           ) : (
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-up/10 px-3 py-1 text-[12px] font-[600] text-up ring-1 ring-inset ring-up/25">
+            <a
+              href={`/s/${org.slug}`}
+              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-line bg-sheet px-2.5 text-[12.5px] font-[550] text-ink-2 transition-colors hover:border-line-2 hover:text-ink"
+            >
               <span className="size-1.5 rounded-full bg-up" aria-hidden />
-              Operational
-            </span>
+              <span>Status page</span>
+              <Icon d={I.out} className="size-3 text-muted" />
+            </a>
           )}
-          <span className="lg:hidden">
-            <ThemeToggle className="size-8!" />
-          </span>
+          <ThemeToggle className="size-8!" />
         </div>
       </div>
     </header>
@@ -1262,10 +1273,10 @@ export function App({ active = "", hub = null, title, lead, actions, children })
   }, [base, can]);
 
   return (
-    <div className={`min-h-svh pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 transition-[padding] duration-150 ${mini ? "lg:pl-[68px]" : "lg:pl-[264px]"}`}>
+    <div className={`min-h-svh pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 transition-[padding] duration-150 ${mini ? "lg:pl-[68px]" : "lg:pl-[236px]"}`}>
       <div aria-hidden className={`top-progress ${busy ? "on" : ""}`} />
 
-      <aside className={`fixed inset-y-0 left-0 z-40 hidden border-r border-line bg-sheet lg:block transition-[width] duration-150 ${mini ? "w-[68px]" : "w-[264px]"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 hidden border-r border-line bg-sheet lg:block transition-[width] duration-150 ${mini ? "w-[68px]" : "w-[236px]"}`}>
         <Sidebar subPath={subPath} mini={mini} onToggleMini={toggleMini} />
       </aside>
 

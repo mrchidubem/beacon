@@ -123,17 +123,18 @@ function BoardMap({ open }) {
 function MonitorRow({ m, open }) {
   const { base } = useOrg();
   const s = monitorMark(m);
+  const pushMode = Boolean(m.inbound || m.kind === "heartbeat");
   return (
     <a
       href={`${base}/monitors/${m.id}`}
-      className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-b border-line px-3 py-3.5 last:border-b-0 md:grid-cols-[96px_minmax(0,1.4fr)_minmax(150px,1fr)_72px_74px_60px] rounded-[8px] transition-colors hover:bg-raise/60"
+      className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-line px-3 py-3.5 last:border-b-0 md:grid-cols-[84px_minmax(220px,1.75fr)_minmax(130px,1fr)_68px_68px_56px] rounded-[8px] transition-colors hover:bg-raise/60"
     >
       <span className="order-2 md:order-none justify-self-end md:justify-self-start">
         {m.in_maintenance ? <Mark s="late" word="Maintenance" /> : <Mark s={s} word={s === "down" && open ? `Down ${since(open.opened_at)}` : undefined} />}
       </span>
       <span className="order-1 md:order-none min-w-0">
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate text-[14.5px] font-[610] text-ink group-hover:text-brand">{m.name}</span>
+          <span className="truncate text-[14px] font-[610] text-ink group-hover:text-brand">{m.name}</span>
           {m.dns && <span className="mono rounded bg-raise px-1.5 py-0.5 text-[10px] font-[600] text-muted">DNS {m.dns.record_type}</span>}
           {m.tcp && <span className="mono rounded bg-raise px-1.5 py-0.5 text-[10px] font-[600] text-muted">{m.tcp.tls ? "TLS" : "TCP"} :{m.tcp.port}</span>}
           {m.inbound && <span className="mono rounded bg-raise px-1.5 py-0.5 text-[10px] font-[600] text-muted">Webhook</span>}
@@ -144,10 +145,17 @@ function MonitorRow({ m, open }) {
             </span>
           )}
         </span>
-        <span className="block truncate mono text-[12px] text-muted">{watchLine(m)}</span>
+        <span className="mt-0.5 block truncate mono text-[11.5px] text-muted">{watchLine(m)}</span>
       </span>
       <span className="order-3 col-span-2 md:col-span-1 md:order-none">
-        <Trace points={spark(m.spark)} height={30} ink={m.paused ? "var(--color-muted)" : "var(--color-signal)"} label={`${m.name}: response time, last 24 hours`} />
+        {pushMode ? (
+          <span className="inline-flex h-[26px] items-center gap-1.5 rounded-[6px] border border-dashed border-line px-2.5 mono text-[11px] text-muted">
+            <span className="size-1.5 shrink-0 rounded-full bg-up/75" aria-hidden />
+            <span>{m.inbound ? "Webhook · live" : "Cron · armed"}</span>
+          </span>
+        ) : (
+          <Trace points={spark(m.spark)} height={28} grid={false} ink={m.paused ? "var(--color-muted)" : "var(--color-signal)"} label={`${m.name}: response time, last 24 hours`} />
+        )}
       </span>
       <span className="order-4 md:order-none mono text-[12.5px]">
         <span className="md:hidden text-muted">30d </span>{pct(m.uptime_30d)}
@@ -155,7 +163,7 @@ function MonitorRow({ m, open }) {
       <span className="order-5 md:order-none mono text-[12.5px] md:text-right">
         <span className="md:hidden text-muted">p95 </span>{ms(m.p95_ms)}
       </span>
-      <span className="hidden md:block mono text-[12.5px] text-right text-muted">{m.paused ? "paused" : every(m.interval_seconds)}</span>
+      <span className="hidden md:block mono text-[12px] text-right text-muted">{m.paused ? "paused" : every(m.interval_seconds)}</span>
     </a>
   );
 }
@@ -176,15 +184,15 @@ function NowPanel({ open }) {
   const inc = detail.data?.incident;
   const today = (changes.data?.changes ?? []).filter((c) => new Date(c.at) > Date.now() - 86_400_000);
   return (
-    <aside className="grid gap-5 content-start">
-      {first ? (
+    <aside className="grid gap-4 content-start">
+      {first && (
         <section className="sheet overflow-hidden border-down/45 ring-1 ring-down/20">
           <div className="bg-down/[0.06] p-4 pb-3">
             <div className="flex items-center justify-between gap-3">
               <Label className="text-down!">Open incident · INC-{first.number}</Label>
               <Mono className="text-muted">{since(first.opened_at)}</Mono>
             </div>
-            <h2 className="h-sub mt-2 text-[18px]">{first.title}</h2>
+            <h2 className="h-sub mt-2 text-[17px]">{first.title}</h2>
             <p className="mt-1 text-[13px] text-muted">
               {first.acknowledged_at ? `acknowledged ${ago(first.acknowledged_at)}` : "not acknowledged"}{open.length > 1 ? ` · ${open.length - 1} more open` : ""}
             </p>
@@ -205,58 +213,86 @@ function NowPanel({ open }) {
                 {first.acknowledged_at ? "Acknowledged" : ack.busy ? "Acknowledging…" : "Acknowledge"}
               </button>
             )}
-            <a href={`${base}/incidents/${first.number}`} className="btn btn-line btn-sm grow">Open the evidence</a>
+            <a href={`${base}/incidents/${first.number}`} className="btn btn-line btn-sm grow">Open evidence</a>
           </div>
           <Problem error={ack.error} className="px-3 pb-3" />
         </section>
-      ) : (
-        <section className="sheet p-4">
-          <div className="flex items-center justify-between">
-            <Label>Incident Status</Label>
-            <Mark s="up" word="All clear" />
-          </div>
-          <p className="mt-2 text-[14px] text-ink-2">No incident is open. Confirmed multi-region failures appear here immediately with their five triage answers.</p>
-        </section>
       )}
 
-      <Block title="On call now" aside={<a href={`${base}/oncall`} className="font-[560] text-brand hover:underline">Rotas</a>}>
-        {rotas.data?.schedules.length ? (
-          <ul className="divide-y divide-line text-[13.5px]">
-            {rotas.data.schedules.map((s) => (
-              <li key={s.id} className="flex flex-wrap justify-between gap-x-3 py-2.5">
-                <span><span className="font-[600] text-ink">{rotas.data.names[s.now.user_id] ?? "Unassigned"}</span> <span className="text-muted">· {s.name}</span></span>
-                <Mono className="text-muted">until {clock(s.now.until).slice(0, 5)}</Mono>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="pt-3 text-[13.5px] text-muted">No rota yet. <a href={`${base}/oncall`} className="text-brand underline">Create one</a> so escalation knows who to page.</p>}
-      </Block>
+      <section className="sheet divide-y divide-line overflow-hidden">
+        {!first && (
+          <div className="p-4 sm:px-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="h-sub text-[14.5px] text-ink">Operational posture</h2>
+              <Mark s="up" word="All clear" />
+            </div>
+            <p className="mt-1.5 text-[13px] leading-[1.55] text-muted">
+              Zero active incidents. Quorum-verified failures surface here immediately with all five triage answers.
+            </p>
+          </div>
+        )}
 
-      <Block title="Upstream dependencies" aside={<a href={`${base}/dependencies`} className="font-[560] text-brand hover:underline">{deps.data?.dependencies.length ? `All ${deps.data.dependencies.length}` : "Add"}</a>}>
-        {deps.data?.dependencies.length ? (
-          <ul className="divide-y divide-line text-[13.5px]">
-            {deps.data.dependencies.slice(0, 5).map((d) => (
-              <li key={d.id} className="flex items-center justify-between gap-3 py-2.5">
-                <span className="truncate font-[550]">{d.name}</span>
-                <Mark s={depMark(d.status)} />
-              </li>
-            ))}
-          </ul>
-        ) : <p className="pt-3 text-[13.5px] text-muted">Link upstream providers so Beacon flags third-party outages automatically.</p>}
-      </Block>
+        <div className="p-4 sm:px-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="h-sub text-[14px] text-ink">On call now</h2>
+            <a href={`${base}/oncall`} className="text-[12.5px] font-[560] text-brand hover:underline">Rotas</a>
+          </div>
+          {rotas.data?.schedules.length ? (
+            <ul className="mt-2 divide-y divide-line text-[13px]">
+              {rotas.data.schedules.map((s) => (
+                <li key={s.id} className="flex flex-wrap justify-between gap-x-3 py-2 first:pt-0.5 last:pb-0">
+                  <span><span className="font-[600] text-ink">{rotas.data.names[s.now.user_id] ?? "Unassigned"}</span> <span className="text-muted">· {s.name}</span></span>
+                  <Mono className="text-muted">until {clock(s.now.until).slice(0, 5)}</Mono>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1.5 text-[13px] text-muted">
+              No active rota · <a href={`${base}/oncall`} className="font-[560] text-brand hover:underline">assign schedule</a>
+            </p>
+          )}
+        </div>
 
-      <Block title="Changes (last 24h)" aside={<a href={`${base}/changes`} className="font-[560] text-brand hover:underline">Timeline</a>}>
-        {today.length ? (
-          <ul className="divide-y divide-line text-[13px]">
-            {today.slice(0, 4).map((c) => (
-              <li key={c.id} className="grid grid-cols-[48px_minmax(0,1fr)] gap-3 py-2.5">
-                <Mono className="text-muted">{clock(c.at).slice(0, 5)}</Mono>
-                <span><span className="font-[600] text-ink">{kindWord(c.kind)}</span> · <span className="text-ink-2">{c.description}</span></span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="pt-3 text-[13.5px] text-muted">No deploys or config changes recorded in the last 24 hours.</p>}
-      </Block>
+        <div className="p-4 sm:px-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="h-sub text-[14px] text-ink">Dependencies</h2>
+            <a href={`${base}/dependencies`} className="text-[12.5px] font-[560] text-brand hover:underline">
+              {deps.data?.dependencies.length ? `All ${deps.data.dependencies.length}` : "Connect"}
+            </a>
+          </div>
+          {deps.data?.dependencies.length ? (
+            <ul className="mt-2 divide-y divide-line text-[13px]">
+              {deps.data.dependencies.slice(0, 5).map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-3 py-2 first:pt-0.5 last:pb-0">
+                  <span className="truncate font-[550]">{d.name}</span>
+                  <Mark s={depMark(d.status)} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1.5 text-[13px] text-muted">Link upstream status feeds to auto-attribute third-party outages.</p>
+          )}
+        </div>
+
+        <div className="p-4 sm:px-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="h-sub text-[14px] text-ink">Deploys &amp; changes (24h)</h2>
+            <a href={`${base}/changes`} className="text-[12.5px] font-[560] text-brand hover:underline">Timeline</a>
+          </div>
+          {today.length ? (
+            <ul className="mt-2 divide-y divide-line text-[13px]">
+              {today.slice(0, 4).map((c) => (
+                <li key={c.id} className="grid grid-cols-[44px_minmax(0,1fr)] gap-2.5 py-2 first:pt-0.5 last:pb-0">
+                  <Mono className="text-muted">{clock(c.at).slice(0, 5)}</Mono>
+                  <span className="truncate"><span className="font-[600] text-ink">{kindWord(c.kind)}</span> · <span className="text-ink-2">{c.description}</span></span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1.5 text-[13px] text-muted">No deploys or config changes logged in the past 24 hours.</p>
+          )}
+        </div>
+      </section>
     </aside>
   );
 }
@@ -501,7 +537,7 @@ export function Board() {
                     onChange={(e) => setQ(e.target.value)}
                   />
                 </div>
-                <div className="hidden md:grid grid-cols-[96px_minmax(0,1.4fr)_minmax(150px,1fr)_72px_74px_60px] gap-x-5 px-3 pt-5 pb-2 border-b border-line">
+                <div className="hidden md:grid grid-cols-[84px_minmax(220px,1.75fr)_minmax(130px,1fr)_68px_68px_56px] gap-x-4 px-3 pt-4 pb-2 border-b border-line">
                   <Label>State</Label>
                   <Label>Monitor</Label>
                   <Label>24h latency</Label>
@@ -511,7 +547,7 @@ export function Board() {
                 </div>
                 {groups.map((g) => (
                   <div key={g || "other"}>
-                    {(groups.length > 1 || g) && <p className="px-3 pt-4 pb-1 text-[12px] font-[640] uppercase tracking-wider text-muted">{g || "Uncategorized"}</p>}
+                    {(groups.length > 1 || g) && <p className="px-3 pt-3.5 pb-1 text-[11px] font-[640] uppercase tracking-[0.06em] text-muted">{g || "Uncategorized"}</p>}
                     {shown.filter((m) => (m.component ?? "") === g).map((m) => <MonitorRow key={m.id} m={m} open={openBy.get(m.id)} />)}
                   </div>
                 ))}
@@ -530,7 +566,7 @@ export function Board() {
           {list.length > 0 && <BoardMap open={open} />}
         </div>
 
-        <div className="min-w-0 flex-[1_1_320px] max-w-full xl:max-w-[370px]">
+        <div className="min-w-0 flex-[1_1_300px] max-w-full xl:max-w-[348px]">
           <NowPanel open={open} />
         </div>
       </div>
@@ -610,17 +646,17 @@ export function Monitor({ id }) {
 
   return (
     <App active={m.kind === "api" ? "/journeys" : ""} title={null}>
-      <div className="pt-6 pb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="pt-6 pb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
-          <p className="text-[13px] text-muted">
+          <p className="hidden lg:block text-[13px] text-muted">
             <a href={m.kind === "api" ? `${base}/journeys` : base} className="font-[560] text-ink-2 underline underline-offset-2">{m.kind === "api" ? "Checks & Journeys" : "Monitors"}</a>
             {m.component ? ` / ${m.component}` : ""}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1">
-            <h1 className="h-title text-[28px] md:text-[34px]">{m.name}</h1>
+          <div className="lg:mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="h-title text-[25px] md:text-[30px]">{m.name}</h1>
             <Mark s={s} word={s === "down" && open ? `Down for ${since(open.opened_at)}` : undefined} />
           </div>
-          <p className="mt-1 mono text-[13px] text-ink-2 break-all">
+          <p className="mt-1 mono text-[12.5px] text-ink-2 break-all">
             {m.dns ? `DNS ${m.dns.record_type} · ${m.dns.host} (via DNS-over-HTTPS)` : m.tcp ? `${m.tcp.tls ? "TLS" : "TCP"} socket · ${m.tcp.host}:${m.tcp.port}` : multi ? `${m.steps?.length ?? 0} steps · starts at ${m.url}` : `${m.method} ${m.url}`}
           </p>
         </div>
@@ -663,22 +699,27 @@ export function Monitor({ id }) {
         ]}
       />
 
-      <section className="mt-8 sheet p-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="h-sub text-[15.5px]">Response time</h2>
-          <Tabs items={SPANS} value={hours} onChange={setHours} />
+      <section className="mt-6 sheet overflow-hidden">
+        <div className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="h-sub text-[15.5px]">Response time</h2>
+            <Tabs items={SPANS} value={hours} onChange={setHours} />
+          </div>
+          <Trace points={shaped.all} height={172} axis={axisFor(hours)} className="mt-4 border border-line" label={`${m.name}: response time, all regions`} />
         </div>
-        <Trace points={shaped.all} height={175} axis={axisFor(hours)} className="mt-4 border border-line" label={`${m.name}: response time, all regions`} />
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {m.regions.map((r) => {
+        <div className="grid grid-cols-1 border-t border-line bg-grid/45 sm:grid-cols-2 lg:grid-cols-3">
+          {m.regions.map((r, idx) => {
             const lr = latest.find((x) => x.region === r);
             return (
-              <div key={r}>
-                <div className="flex justify-between gap-2 text-[12.5px]">
-                  <span className="truncate font-[550]">{regionName(r)}{lr?.colo ? <span className="text-muted"> · {city(lr.colo)}</span> : null}</span>
-                  <Mono className={lr && !lr.ok ? "text-down" : "text-muted"}>{lr ? lr.status_code ?? "—" : "…"}</Mono>
+              <div
+                key={r}
+                className={`border-line px-4 py-3.5 sm:px-5 ${idx > 0 ? "border-t" : ""} ${idx === 1 ? "sm:border-t-0" : ""} ${idx === 2 ? "lg:border-t-0" : ""} ${idx % 2 === 1 ? "sm:border-l lg:border-l-0" : ""} ${idx % 3 !== 0 ? "lg:border-l" : ""}`}
+              >
+                <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+                  <span className="truncate font-[580] text-ink">{regionName(r)}{lr?.colo ? <span className="font-normal text-muted"> · {city(lr.colo)}</span> : null}</span>
+                  <Mono className={lr && !lr.ok ? "text-down" : "text-muted"}>{lr ? `${lr.status_code ?? "—"} · ${ms(lr.latency_ms)}` : "…"}</Mono>
                 </div>
-                <Trace points={shaped.per[r] ?? []} height={34} className="mt-1.5 border border-line" label={`${regionName(r)}: response time`} />
+                <Trace points={shaped.per[r] ?? []} height={30} grid={false} className="mt-2" label={`${regionName(r)}: response time`} />
               </div>
             );
           })}

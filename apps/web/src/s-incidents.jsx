@@ -164,12 +164,15 @@ export function Incident({ n }) {
 
       <div className="pt-6 pb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
-          <p className="text-[13px] text-muted"><a href={`${base}/incidents`} className="font-[560] text-ink-2 underline underline-offset-2">Incidents</a> / INC-{inc.number}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <h1 className="h-title text-[28px] md:text-[34px]">{inc.title}</h1>
+          <p className="text-[12.5px] font-[550] text-muted">
+            <span className="hidden lg:inline"><a href={`${base}/incidents`} className="text-ink-2 underline underline-offset-2">Incidents</a> / </span>
+            <span className="mono">INC-{inc.number}</span>
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+            <h1 className="h-title text-[25px] md:text-[30px]">{inc.title}</h1>
             <Mark s={inc.status} word={isOpen ? `Open ${since(inc.opened_at)}` : `Resolved after ${dur(lasted(inc))}`} />
           </div>
-          <p className="mt-1 text-[14px] text-ink-2">
+          <p className="mt-1.5 text-[13.5px] text-ink-2">
             Opened {when(inc.opened_at)} ·{" "}
             {inc.acknowledged_at
               ? `acknowledged${ackedBy ? ` by ${ackedBy}` : ""} ${dur(new Date(inc.acknowledged_at) - new Date(inc.opened_at))} in`
@@ -178,16 +181,16 @@ export function Incident({ n }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           {isOpen && can("responder") && (
-            <button type="button" className={`btn ${inc.acknowledged_at ? "btn-line" : ""}`} onClick={() => ack.run()} disabled={!!inc.acknowledged_at || ack.busy}>
+            <button type="button" className={`btn col-span-2 sm:col-span-1 ${inc.acknowledged_at ? "btn-line" : ""}`} onClick={() => ack.run()} disabled={!!inc.acknowledged_at || ack.busy}>
               {inc.acknowledged_at ? <><Icon d={I.check} />Acknowledged</> : ack.busy ? "Acknowledging…" : "Acknowledge"}
             </button>
           )}
           <button type="button" className="btn btn-line" onClick={() => setReplay(true)}><Icon d={I.play} />Replay</button>
           {inc.status === "resolved" && <a href={`${base}/incidents/${inc.number}/postmortem`} className="btn btn-line">Postmortem</a>}
-          <a href={`${base}/monitors/${inc.monitor_id}`} className="btn btn-line">The monitor</a>
-          <a href={`${base}/incidents/${inc.number}/page`} className="btn btn-line">Phone view</a>
+          <a href={`${base}/monitors/${inc.monitor_id}`} className="btn btn-line">Monitor</a>
+          <a href={`${base}/incidents/${inc.number}/page`} className="btn btn-line">Pager view</a>
         </div>
       </div>
 

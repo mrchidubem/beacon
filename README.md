@@ -31,7 +31,7 @@ The demo is a sample company in the middle of an outage. The regional checkers a
 
 ## Engineering
 
-| | |
+| Promise | How it is kept |
 |:--|:--|
 | **Confirmed before anyone is woken** | Three failures in a row open an incident, and only once a second region agrees: 13 s from a broken monitor to a confirmed incident. |
 | **Every alert goes out once** | Incidents and their alerts are written in one transaction through an outbox; one tap on the link inside an alert stops the escalation. |

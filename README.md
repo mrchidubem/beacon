@@ -2,11 +2,11 @@
 
 **Uptime monitoring, incidents and status pages that answer the first minute of an outage, not just announce it.**
 
-Teams add the sites, APIs, multi-step API journeys, DNS records, TCP and TLS ports, scheduled jobs and certificates they depend on. Beacon checks them from six regions, confirms a failure from a second region before anyone is woken, answers the first minute's five questions (is it real, is it us or them, what changed, who is affected, have customers been told), pages whoever is on call until someone answers, and keeps a status history nobody can quietly rewrite.
+Teams add the sites, APIs, multi-step API journeys, DNS records, TCP and TLS ports, scheduled jobs and certificates they depend on. Beacon checks them from more than one region (Paris and Atlanta today), confirms a failure from the second one before anyone is woken, answers the first minute's five questions (is it real, is it us or them, what changed, who is affected, have customers been told), pages whoever is on call until someone answers, and keeps a status history nobody can quietly rewrite.
 
 **[Open Beacon](https://beacon-core.josephbeacon.workers.dev)** · **[Try the demo, no account](https://beacon-core.josephbeacon.workers.dev/o/demo)** · **[A public status page](https://beacon-core.josephbeacon.workers.dev/s/demo)**
 
-The demo is a sample company in the middle of an outage. The regional checkers are paused for now to keep costs down, so real monitors show when they were last checked instead of a green light.
+The demo is a sample company in the middle of an outage. The sample company's own monitors are paused; real monitors are checked from both cities.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screens/beacon-home-dark.webp">
@@ -38,12 +38,12 @@ The demo is a sample company in the middle of an outage. The regional checkers a
 | **No requests into private networks** | Private and internal addresses are refused after DNS resolution and again on every redirect (SSRF protection). |
 | **A history nobody can rewrite** | Every incident and update is sealed into a hash chain that any visitor's browser can verify, while private details stay hidden behind salted hashes. The idea as a small library you can read: [sealed-log](https://github.com/mrchidubem/sealed-log). |
 | **Never a false green** | When checks stop arriving, the status page says "We can't confirm this right now" and gives the time of the last real answer. Each check records the city it really ran in. |
-| **Tested** | 82 server tests on a real PostgreSQL and 9 tests for the regional checkers, plus a browser run of every screen at desktop and phone sizes. |
+| **Tested** | 94 server tests on a real PostgreSQL and 11 tests for the regional checkers, plus a browser run of every screen at desktop and phone sizes. |
 
 ```mermaid
 flowchart LR
-  subgraph Regions[Six regional checkers: Durable Objects]
-    C1[Probe] --- C2[Probe]
+  subgraph Regions[Regional checkers: Durable Objects]
+    C1[Paris] --- C2[Atlanta]
   end
   Regions -->|claim checks / report results| A[Beacon Worker: Hono API + web app]
   A --> D[(PostgreSQL via Hyperdrive)]
